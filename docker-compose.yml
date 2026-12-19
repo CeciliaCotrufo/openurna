@@ -28,6 +28,20 @@ x-scrutineer-node: &scrutineer-node
 
 services:
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    ports:
+      - "8180:8080"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./keycloak:/opt/keycloak/data/import
+    networks: [identity-net]
+    restart: unless-stopped
+
   identity-db:
     image: postgres:18
     environment:
@@ -158,3 +172,4 @@ volumes:
   identity-db-data:
   ballot-db-data:
   bulletin-db-data:
+  keycloak-data: 
