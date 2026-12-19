@@ -69,6 +69,10 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${IDENTITY_DB_PASSWORD}
     ports:
       - "8081:8081"
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/identity-server.crt:/certs/node.crt:ro
+      - ./certs/identity-server.key:/certs/node.key:ro
     depends_on:
       identity-db:
         condition: service_healthy
@@ -91,9 +95,17 @@ services:
 
   ballot-box-1:
     <<: *ballot-box
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/ballot-box-1.crt:/certs/node.crt:ro
+      - ./certs/ballot-box-1.key:/certs/node.key:ro
 
   ballot-box-2:
     <<: *ballot-box
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/ballot-box-2.crt:/certs/node.crt:ro
+      - ./certs/ballot-box-2.key:/certs/node.key:ro
 
   haproxy:
     image: haproxy:lts
@@ -134,6 +146,10 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${BULLETIN_DB_PASSWORD}
     ports:
       - "8083:8083"
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/bulletin-board.crt:/certs/node.crt:ro
+      - ./certs/bulletin-board.key:/certs/node.key:ro
     depends_on:
       bulletin-db:
         condition: service_healthy
@@ -146,21 +162,33 @@ services:
       SERVER_PORT: 8084
     ports:
       - "8084:8084"
-
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/scrutineer-1.crt:/certs/node.crt:ro
+      - ./certs/scrutineer-1.key:/certs/node.key:ro
+      
   scrutineer-2:
     <<: *scrutineer-node
     environment:
       SERVER_PORT: 8084
     ports:
       - "8085:8084"
-
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/scrutineer-2.crt:/certs/node.crt:ro
+      - ./certs/scrutineer-2.key:/certs/node.key:ro
+      
   scrutineer-3:
     <<: *scrutineer-node
     environment:
       SERVER_PORT: 8084
     ports:
       - "8086:8084"
-
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/scrutineer-3.crt:/certs/node.crt:ro
+      - ./certs/scrutineer-3.key:/certs/node.key:ro
+      
 networks:
   identity-net:       
   ballot-net:         
