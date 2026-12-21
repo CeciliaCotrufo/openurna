@@ -21,5 +21,10 @@
 
     <modules>
         <module>openurna-core</module>
+        <module>bulletin-board</module>
+        <module>identity-server</module>
+        <module>ballot-box</module>
+        <module>scrutineer-node</module>
+        <module>verifier</module>
     </modules>
 </project>
