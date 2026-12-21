@@ -1,0 +1,160 @@
+name: openurna
+
+x-ballot-box: &ballot-box
+  build:
+    context: .
+    args:
+      MODULE: ballot-box
+  image: openurna/ballot-box
+  environment:
+    SERVER_PORT: 8082
+    SPRING_DATASOURCE_URL: jdbc:postgresql://ballot-db:5432/ballot
+    SPRING_DATASOURCE_USERNAME: ballot
+    SPRING_DATASOURCE_PASSWORD: ${BALLOT_DB_PASSWORD}
+  depends_on:
+    ballot-db:
+      condition: service_healthy
+  networks: [ballot-net, ballot-board-net]
+  restart: unless-stopped
+
+x-scrutineer-node: &scrutineer-node
+  build:
+    context: .
+    args:
+      MODULE: scrutineer-node
+  image: openurna/scrutineer-node
+  networks: [board-net]
+  restart: unless-stopped
+
+services:
+
+  identity-db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: identity
+      POSTGRES_USER: identity
+      POSTGRES_PASSWORD: ${IDENTITY_DB_PASSWORD}
+    volumes:
+      - identity-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U identity -d identity"]
+      interval: 5s
+      retries: 10
+    networks: [identity-net]
+
+  identity-server:
+    build:
+      context: .
+      args:
+        MODULE: identity-server
+    image: openurna/identity-server
+    environment:
+      SERVER_PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:postgresql://identity-db:5432/identity
+      SPRING_DATASOURCE_USERNAME: identity
+      SPRING_DATASOURCE_PASSWORD: ${IDENTITY_DB_PASSWORD}
+    ports:
+      - "8081:8081"
+    depends_on:
+      identity-db:
+        condition: service_healthy
+    networks: [identity-net, identity-board-net]
+    restart: unless-stopped
+
+  ballot-db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ballot
+      POSTGRES_USER: ballot
+      POSTGRES_PASSWORD: ${BALLOT_DB_PASSWORD}
+    volumes:
+      - ballot-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ballot -d ballot"]
+      interval: 5s
+      retries: 10
+    networks: [ballot-net]
+
+  ballot-box-1:
+    <<: *ballot-box
+
+  ballot-box-2:
+    <<: *ballot-box
+
+  haproxy:
+    image: haproxy:lts
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    ports:
+      - "8082:8082"
+    depends_on:
+      - ballot-box-1
+      - ballot-box-2
+    networks: [ballot-net]
+    restart: unless-stopped
+
+  bulletin-db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: bulletin
+      POSTGRES_USER: bulletin
+      POSTGRES_PASSWORD: ${BULLETIN_DB_PASSWORD}
+    volumes:
+      - bulletin-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bulletin -d bulletin"]
+      interval: 5s
+      retries: 10
+    networks: [board-net]
+
+  bulletin-board:
+    build:
+      context: .
+      args:
+        MODULE: bulletin-board
+    image: openurna/bulletin-board
+    environment:
+      SERVER_PORT: 8083
+      SPRING_DATASOURCE_URL: jdbc:postgresql://bulletin-db:5432/bulletin
+      SPRING_DATASOURCE_USERNAME: bulletin
+      SPRING_DATASOURCE_PASSWORD: ${BULLETIN_DB_PASSWORD}
+    ports:
+      - "8083:8083"
+    depends_on:
+      bulletin-db:
+        condition: service_healthy
+    networks: [board-net, identity-board-net, ballot-board-net]
+    restart: unless-stopped
+
+  scrutineer-1:
+    <<: *scrutineer-node
+    environment:
+      SERVER_PORT: 8084
+    ports:
+      - "8084:8084"
+
+  scrutineer-2:
+    <<: *scrutineer-node
+    environment:
+      SERVER_PORT: 8084
+    ports:
+      - "8085:8084"
+
+  scrutineer-3:
+    <<: *scrutineer-node
+    environment:
+      SERVER_PORT: 8084
+    ports:
+      - "8086:8084"
+
+networks:
+  identity-net:       
+  ballot-net:         
+  board-net:          
+  identity-board-net: 
+  ballot-board-net:    
+
+volumes:
+  identity-db-data:
+  ballot-db-data:
+  bulletin-db-data:
