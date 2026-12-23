@@ -34,6 +34,7 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KEYCLOAK_OIDC_SECRET: ${KEYCLOAK_OIDC_SECRET}
     ports:
       - "8180:8080"
     volumes:
