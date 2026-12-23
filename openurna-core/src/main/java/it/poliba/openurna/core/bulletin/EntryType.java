@@ -6,8 +6,10 @@ package it.poliba.openurna.core.bulletin;
 
 public enum EntryType {
     CONFIG,
+    PHASE_CHANCGE,
     VOTE,
     ISSUED_COUNT,
     SEAL,
-    PARTIAL_DECRYPTION
+    PARTIAL_DECRYPTION,
+    RESULT
 }
