@@ -7,6 +7,18 @@ public final class GroupParameters {
 
     public static final int EXPONENT_BYTES = 32;
 
+    public static boolean isElementInRange(BigInteger x){
+        return x.signum() > 0 && x.compareTo(P) < 0;
+    }
+
+    public static boolean isExponent(BigInteger x) {
+        return x.signum() >= 0 && x.compareTo(Q) < 0;
+    }
+
+    public static boolean isInSubgroup(BigInteger x){
+        return isElementInRange(x) && x.modPow(Q, P).equals(BigInteger.ONE);
+    }
+
     public static BigInteger hex(String value) {
         return new BigInteger(value.replaceAll("\\s", "").replaceFirst("^0[xX]]", ""), 16);
     }
