@@ -1,0 +1,89 @@
+package it.poliba.openurna.identity;
+
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.startsWith;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Instant;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest(properties = "KEYCLOAK_OIDC_SECRET=test-only")
+@AutoConfigureMockMvc
+@ActiveProfiles("dev")
+class LoginSecurityTest {
+
+    private static final String ISSUER = "http://localhost:8180/realms/poliba";
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private ClientRegistrationRepository registrations;
+
+    @Test
+    void healthIsPublic() throws Exception {
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+    }
+
+    @Test
+    void loginGoesToKeycloakWithPkce() throws Exception {
+        mvc.perform(get("/oauth2/authorization/keycloak"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", allOf(
+                        startsWith(ISSUER + "/protocol/openid-connect/auth?"),
+                        containsString("code_challenge_method=S256"))));
+    }
+
+    @Test
+    void meRequiresLogin() throws Exception {
+        mvc.perform(get("/me")).andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    void meShowsOnlyVoterAttributes() throws Exception {
+        mvc.perform(get("/me").with(oidcLogin().idToken(token -> token
+                        .claim("student_id", "100001")
+                        .claim("enrollment_status", "active")
+                        .claim("department", "DEI"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$.studentId").value("100001"))
+                .andExpect(jsonPath("$.enrollmentStatus").value("active"))
+                .andExpect(jsonPath("$.department").value("DEI"));
+    }
+
+    @Test
+    void idTokenFromAnotherIssuerIsRejected() {
+        assertFalse(isRejected(ISSUER));
+        assertTrue(isRejected("http://keycloak:8080/realms/poliba"));
+    }
+
+    private boolean isRejected(String issuer) {
+        Jwt token = Jwt.withTokenValue("token")
+                .header("alg", "RS256")
+                .issuer(issuer)
+                .subject("test-subject")
+                .audience(List.of("openurna-identity-server"))
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(60))
+                .build();
+        return SecurityConfig.idTokenValidator(registrations.findByRegistrationId("keycloak"), ISSUER)
+                .validate(token)
+                .hasErrors();
+    }
+}

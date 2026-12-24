@@ -35,6 +35,8 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       KEYCLOAK_OIDC_SECRET: ${KEYCLOAK_OIDC_SECRET}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     ports:
       - "8180:8080"
     volumes:
@@ -68,6 +70,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://identity-db:5432/identity
       SPRING_DATASOURCE_USERNAME: identity
       SPRING_DATASOURCE_PASSWORD: ${IDENTITY_DB_PASSWORD}
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      KEYCLOAK_OIDC_SECRET: ${KEYCLOAK_OIDC_SECRET}
     ports:
       - "8081:8081"
     volumes:
