@@ -46,7 +46,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/elections/*/token-key").permitAll()
                         .anyRequest().authenticated())
-                .csrf(csrf -> csrf.spa());
+                .csrf(csrf -> csrf.spa())
+                .cors(Customizer.withDefaults());
     }
 
     /**
