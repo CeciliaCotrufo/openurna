@@ -21,9 +21,11 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.context.annotation.Import;
 
 @SpringBootTest(properties = "KEYCLOAK_OIDC_SECRET=test-only")
 @AutoConfigureMockMvc
+@Import(TestDatabase.class)
 @ActiveProfiles("dev")
 class LoginSecurityTest {
 

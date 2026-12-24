@@ -19,10 +19,12 @@ import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.saml2.provider.service.authentication.DefaultSaml2AuthenticatedPrincipal;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.context.annotation.Import;
 
 @SpringBootTest(properties = "spring.security.saml2.relyingparty.registration.idem.assertingparty.metadata-uri="
         + "classpath:idp-metadata.xml")
 @AutoConfigureMockMvc
+@Import(TestDatabase.class)
 @ActiveProfiles("idem")
 @SuppressWarnings("deprecation")
 class SamlLoginSecurityTest {
