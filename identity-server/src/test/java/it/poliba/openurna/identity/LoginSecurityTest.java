@@ -68,6 +68,16 @@ class LoginSecurityTest {
     }
 
     @Test
+    void eligibilityUsesTheConfiguredDepartments() throws Exception {
+        mvc.perform(get("/me/eligibility").with(oidcLogin().idToken(token -> token
+                        .claim("student_id", "100001")
+                        .claim("enrollment_status", "active")
+                        .claim("department", "DEI"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eligible").value(true));
+    }
+
+    @Test
     void idTokenFromAnotherIssuerIsRejected() {
         assertFalse(isRejected(ISSUER));
         assertTrue(isRejected("http://keycloak:8080/realms/poliba"));
