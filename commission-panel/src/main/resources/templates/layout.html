@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' - OpenUrna'">OpenUrna</title>
+    <link rel="stylesheet" th:href="@{/panel.css}">
+</head>
+<body>
+<header th:fragment="header">
+    <a th:href="@{/}">OpenUrna, pannello della commissione</a>
+    <form th:action="@{/logout}" method="post">
+        <button class="secondary">Esci</button>
+    </form>
+</header>
+</body>
+</html>
