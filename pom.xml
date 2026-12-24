@@ -26,5 +26,6 @@
         <module>ballot-box</module>
         <module>scrutineer-node</module>
         <module>verifier</module>
+        <module>voting-app</module>
     </modules>
 </project>
