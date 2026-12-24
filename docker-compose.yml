@@ -126,6 +126,19 @@ services:
     networks: [ballot-net]
     restart: unless-stopped
 
+  voting-app:
+    build:
+      context: .
+      args:
+        MODULE: voting-app
+    image: openurna/voting-app
+    environment:
+      SERVER_PORT: 8087
+    ports:
+      - "8087:8087"
+    networks: [app-net]
+    restart: unless-stopped
+
   bulletin-db:
     image: postgres:18
     environment:
@@ -201,7 +214,8 @@ networks:
   ballot-net:         
   board-net:          
   identity-board-net: 
-  ballot-board-net:    
+  ballot-board-net:
+  app-net:
 
 volumes:
   identity-db-data:
