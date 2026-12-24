@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fake identity provider used only by the tests: the certificate is public and its private key was discarded -->
+<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata"
+                     xmlns:ds="http://www.w3.org/2000/09/xmldsig#"
+                     entityID="http://localhost:8180/realms/poliba">
+    <md:IDPSSODescriptor WantAuthnRequestsSigned="true"
+                         protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">
+        <md:KeyDescriptor use="signing">
+            <ds:KeyInfo>
+                <ds:X509Data>
+                    <ds:X509Certificate>
+                        MIIBejCCASGgAwIBAgIUSQGUGcSeV0ZRVZcx5jLgOgtiM5wwCgYIKoZIzj0EAwIwEzERMA8GA1UE
+                        AwwIdGVzdC1pZHAwHhcNMjYxMjIzMjI1NjQwWhcNMzYxMjIwMjI1NjQwWjATMREwDwYDVQQDDAh0
+                        ZXN0LWlkcDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABDw6F6Qa9muQdlYqkmfSdUtdtc41RpFU
+                        MG8KC6Pi+tO1PhSA7QpvUu4aLwmW2hJQYvKbBbXjPnAybahqeuUtW7ajUzBRMB0GA1UdDgQWBBTH
+                        AE1erabqOM6Bx9elxVgsFRZxkjAfBgNVHSMEGDAWgBTHAE1erabqOM6Bx9elxVgsFRZxkjAPBgNV
+                        HRMBAf8EBTADAQH/MAoGCCqGSM49BAMCA0cAMEQCIHO8muoeZcZ5FlhmiYpYpdxqpsBvTBcm/DAf
+                        DeEUcocUAiB5W4SvMSzH5dMyRnvDxaqxtn0I4wf7YtmMFZa9HWy/VQ==
+                    </ds:X509Certificate>
+                </ds:X509Data>
+            </ds:KeyInfo>
+        </md:KeyDescriptor>
+        <md:SingleSignOnService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST"
+                                Location="http://localhost:8180/realms/poliba/protocol/saml"/>
+    </md:IDPSSODescriptor>
+</md:EntityDescriptor>
