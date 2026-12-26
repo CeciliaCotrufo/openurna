@@ -1,7 +1,6 @@
 package it.poliba.openurna.core.crypto;
 
 import java.math.BigInteger;
-import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,7 +16,6 @@ public final class BallotEncryptor {
 
     private static final BigInteger G_INVERSE = G.modInverse(P);
 
-    private final SecureRandom random = new SecureRandom();
     private final String electionId;
     private final List<String> optionIds;
     private final BigInteger h;
@@ -102,11 +100,7 @@ public final class BallotEncryptor {
     }
 
     /** Uniform value in [1, q). */
-    private BigInteger randomExponent() {
-        BigInteger value;
-        do {
-            value = new BigInteger(Q.bitLength(), random);
-        } while (value.signum() == 0 || value.compareTo(Q) >= 0);
-        return value;
+    private static BigInteger randomExponent() {
+        return RandomExponent.next();
     }
 }
