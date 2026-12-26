@@ -15,7 +15,7 @@ public record BinaryProof(BigInteger challenge0, BigInteger challenge1, BigInteg
         for(BigInteger value : new BigInteger[] {challenge0, challenge1, response0, response1}){
             Objects.requireNonNull(value, "proof value");
             if(!GroupParameters.isExponent(value)){
-                throw new IllegalArgumentException("Proof values must be in [0, p)");
+                throw new IllegalArgumentException("Proof values must be in [0, q)");
             }
         }
     }
