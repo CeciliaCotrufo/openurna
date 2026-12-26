@@ -7,9 +7,7 @@ import it.poliba.openurna.core.bulletin.EntryType;
 import it.poliba.openurna.core.bulletin.PayloadEntry;
 import it.poliba.openurna.core.bulletin.payload.BulletinJson;
 import it.poliba.openurna.core.bulletin.payload.ConfigPayload;
-import it.poliba.openurna.core.bulletin.payload.DecryptionShare;
 import it.poliba.openurna.core.bulletin.payload.IssuedCountPayload;
-import it.poliba.openurna.core.bulletin.payload.PartialDecryptionPayload;
 import it.poliba.openurna.core.bulletin.payload.PhaseChangePayload;
 import it.poliba.openurna.core.bulletin.payload.ResultPayload;
 import it.poliba.openurna.core.bulletin.payload.ScrutineerKey;
@@ -19,6 +17,7 @@ import it.poliba.openurna.core.crypto.BallotEncryptor;
 import it.poliba.openurna.core.crypto.EcdsaSigner;
 import it.poliba.openurna.core.crypto.ElGamalCiphertext;
 import it.poliba.openurna.core.crypto.EncryptedBallot;
+import it.poliba.openurna.core.crypto.PartialDecryptor;
 import it.poliba.openurna.core.crypto.VotingToken;
 import it.poliba.openurna.core.election.BallotOption;
 import it.poliba.openurna.core.election.Candidate;
@@ -59,9 +58,8 @@ import static it.poliba.openurna.core.crypto.GroupParameters.P;
 import static it.poliba.openurna.core.crypto.GroupParameters.Q;
 
 /**
- * Builds the board of a small election with real keys, signatures, encryption and proofs
- * of the ballots: three scrutineers, two are enough to decrypt. The proofs of the partial
- * decryptions are false.
+ * Builds the board of a small election with real keys, signatures, encryption and
+ * proofs: three scrutineers, two are enough to decrypt.
  */
 final class SampleElection {
 
@@ -168,12 +166,8 @@ final class SampleElection {
 
     SampleElection addPartial(int scrutineer, String sealHash, BigInteger secretShare) {
         Map<String, ElGamalCiphertext> totals = HomomorphicTally.encryptedTotals(CONFIG, ballots);
-        List<DecryptionShare> shares = CONFIG.options().stream()
-                .map(option -> new DecryptionShare(option.id(), totals.get(option.id()).c1().modPow(secretShare, P),
-                        BigInteger.ONE, BigInteger.ONE))
-                .toList();
         return add(EntryType.PARTIAL_DECRYPTION, "scrutineer-" + scrutineer,
-                new PartialDecryptionPayload("demo-2026", scrutineer, sealHash, shares));
+                PartialDecryptor.decrypt("demo-2026", scrutineer, sealHash, secretShare, totals));
     }
 
     SampleElection publishResult(ElectionResult result) {

@@ -87,11 +87,12 @@ class VerifierApplicationTest {
     }
 
     @Test
-    void signaturesAreCheckedWithTheCertificates() {
+    void withTheCertificatesEveryCheckIsExecuted() {
         String report = run(address(), folder.toString());
 
-        assertTrue(report.endsWith("exit 3"), report);
-        assertFalse(report.contains("Firme delle voci"), report);
+        assertTrue(report.endsWith("exit 0"), report);
+        assertTrue(report.contains("Verifica riuscita"), report);
+        assertFalse(report.contains("NON ESEGUITO"), report);
         assertFalse(report.contains("ATTENZIONE"), report);
     }
 

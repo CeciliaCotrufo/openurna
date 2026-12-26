@@ -65,7 +65,7 @@ class ElectionVerifierTest {
         assertEquals(Outcome.NOT_EXECUTED, outcome, text);
         assertTrue(text.contains("[OK]           Riconteggio: il risultato pubblicato coincide"), text);
         assertTrue(text.contains("[NON ESEGUITO] Firme delle voci"), text);
-        assertTrue(text.contains("[NON ESEGUITO] Prove degli scrutatori"), text);
+        assertTrue(text.contains("[OK]           Prove degli scrutatori: 2 decifrature valide"), text);
     }
 
     @Test
@@ -232,19 +232,45 @@ class ElectionVerifierTest {
 
     @Test
     void wrongOrMissingDecryptionsAreFound() throws Exception {
-        sample.configureAndOpen().castVotes().closeAndSeal(4).tally(2).publishResult(SampleElection.result());
-        assertFails(new RecountCommand(), sample.record(), "non bastano");
-
+        sample.configureAndOpen().castVotes().closeAndSeal(4);
         String sealHash = sample.record().seals().getFirst().hash();
-        sample.addPartial(1, sealHash, BigInteger.TEN);
-        assertFails(new RecountCommand(), sample.record(), "una decifratura è sbagliata");
+        sample.tally(2);
+        assertEquals(Outcome.NOT_EXECUTED, new DecryptionProofCheck().run(sample.record()).outcome());
+
+        sample.addPartial(1, sealHash, BigInteger.TEN).publishResult(SampleElection.result());
+        assertFails(new DecryptionProofCheck(), sample.record(), "1 decifrature valide, 1 sbagliate");
+        assertFails(new RecountCommand(), sample.record(), "non bastano");
+    }
+
+    @Test
+    void wrongDecryptionIsLeftOutIfTheOthersAreEnough() throws Exception {
+        sample.configureAndOpen().castVotes().closeAndSeal(4);
+        String sealHash = sample.record().seals().getFirst().hash();
+        sample.tally(1, 3).addPartial(2, sealHash, BigInteger.TEN).publishResult(SampleElection.result());
+
+        CheckResult proofs = new DecryptionProofCheck().run(sample.record());
+        assertEquals(Outcome.PASSED, proofs.outcome());
+        assertEquals("2 decifrature valide, 1 sbagliate", proofs.message());
+        assertEquals(Outcome.PASSED, new RecountCommand().run(sample.record()).outcome());
+    }
+
+    @Test
+    void repeatedDecryptionCountsOnce() throws Exception {
+        sample.configureAndOpen().castVotes().closeAndSeal(4);
+        String sealHash = sample.record().seals().getFirst().hash();
+        sample.tally(1, 1);
+        assertEquals(Outcome.NOT_EXECUTED, new DecryptionProofCheck().run(sample.record()).outcome());
+
+        sample.addPartial(3, sealHash, SampleElection.share(3)).publishResult(SampleElection.result());
+        assertEquals(Outcome.PASSED, new DecryptionProofCheck().run(sample.record()).outcome());
+        assertEquals(Outcome.PASSED, new RecountCommand().run(sample.record()).outcome());
     }
 
     @Test
     void decryptionOfAnotherBoardIsFound() throws Exception {
         sample.complete().addPartial(2, "0".repeat(64), BigInteger.TEN);
 
-        assertFails(new RecountCommand(), sample.record(), "bacheca diversa");
+        assertFails(new DecryptionProofCheck(), sample.record(), "bacheca diversa");
     }
 
     @Test
@@ -252,7 +278,7 @@ class ElectionVerifierTest {
         sample.complete().add(EntryType.PARTIAL_DECRYPTION, "scrutineer-3",
                 sample.record().partialDecryptions().getFirst().payload());
 
-        assertFails(new RecountCommand(), sample.record(), "non è dello scrutatore");
+        assertFails(new DecryptionProofCheck(), sample.record(), "non è dello scrutatore");
     }
 
     @Test

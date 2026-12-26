@@ -1,17 +1,15 @@
 package it.poliba.openurna.commission.tally;
 
+import it.poliba.openurna.core.crypto.PartialDecryptionVerifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class TallyConfig {
 
-    /**
-     * Provisional: the proofs are not checked yet, so a dishonest scrutineer could change the
-     * totals. To be replaced with {@code PartialDecryptionVerifier::isValid} before a real election.
-     */
+    /** Without this check a dishonest scrutineer could change the totals. */
     @Bean
     DecryptionProofCheck decryptionProofCheck() {
-        return (partial, verificationKey, totals) -> true;
+        return PartialDecryptionVerifier::isValid;
     }
 }

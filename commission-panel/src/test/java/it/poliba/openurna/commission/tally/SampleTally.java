@@ -2,9 +2,7 @@ package it.poliba.openurna.commission.tally;
 
 import it.poliba.openurna.core.bulletin.EntryType;
 import it.poliba.openurna.core.bulletin.payload.ConfigPayload;
-import it.poliba.openurna.core.bulletin.payload.DecryptionShare;
 import it.poliba.openurna.core.bulletin.payload.ElectionKeys;
-import it.poliba.openurna.core.bulletin.payload.PartialDecryptionPayload;
 import it.poliba.openurna.core.bulletin.payload.PhaseChangePayload;
 import it.poliba.openurna.core.bulletin.payload.ScrutineerKey;
 import it.poliba.openurna.core.bulletin.payload.SealPayload;
@@ -13,6 +11,7 @@ import it.poliba.openurna.core.crypto.BinaryProof;
 import it.poliba.openurna.core.crypto.ElGamalCiphertext;
 import it.poliba.openurna.core.crypto.EncryptedBallot;
 import it.poliba.openurna.core.crypto.EncryptedSelection;
+import it.poliba.openurna.core.crypto.PartialDecryptor;
 import it.poliba.openurna.core.crypto.SumProof;
 import it.poliba.openurna.core.crypto.VotingToken;
 import it.poliba.openurna.core.election.BallotOption;
@@ -102,9 +101,8 @@ final class SampleTally {
 
     void decrypt(int scrutineer, String sender, String sealHash, BigInteger share) {
         Map<String, ElGamalCiphertext> totals = HomomorphicTally.encryptedTotals(CONFIG, ballots);
-        board.add(EntryType.PARTIAL_DECRYPTION, new PartialDecryptionPayload(ELECTION, scrutineer, sealHash,
-                CONFIG.options().stream().map(option -> new DecryptionShare(option.id(),
-                        totals.get(option.id()).c1().modPow(share, P), ONE, ONE)).toList()), sender);
+        board.add(EntryType.PARTIAL_DECRYPTION,
+                PartialDecryptor.decrypt(ELECTION, scrutineer, sealHash, share, totals), sender);
     }
 
     private static EncryptedBallot encrypt(BallotOption vote) {
