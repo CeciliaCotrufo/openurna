@@ -21,6 +21,7 @@ import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
 import java.security.spec.PKCS8EncodedKeySpec;
 
 /**
@@ -71,15 +72,26 @@ public final class ComponentCertificates {
         }
     }
 
+    /** Certificate of the project authority, which signs those of all the components. */
+    public X509Certificate authority() {
+        try {
+            return certificate("ca.crt");
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Invalid authority certificate in " + folder, e);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     private static KeyStore emptyStore() throws GeneralSecurityException, IOException {
         KeyStore store = KeyStore.getInstance("PKCS12");
         store.load(null, null);
         return store;
     }
 
-    private Certificate certificate(String file) throws GeneralSecurityException, IOException {
+    private X509Certificate certificate(String file) throws GeneralSecurityException, IOException {
         try (InputStream in = Files.newInputStream(folder.resolve(file))) {
-            return CertificateFactory.getInstance("X.509").generateCertificate(in);
+            return (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(in);
         }
     }
 
