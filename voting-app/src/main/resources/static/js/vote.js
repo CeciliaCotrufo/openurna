@@ -195,6 +195,8 @@ async function send() {
             show("pending");
         } else if (error.reason === "MALFORMED_BALLOT") {
             show("ballot");
+        } else if (error.reason === "TOKEN_ALREADY_USED") {
+            show("already-issued");
         }
         throw error;
     }

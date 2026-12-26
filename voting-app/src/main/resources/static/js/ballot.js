@@ -108,6 +108,9 @@ async function send(ballotBox, store, { ballot, receiptHash, ...saved }) {
         if (error.reason === "MALFORMED_BALLOT") {
             // Never saved by the ballot box: the student can vote again with the same token
             store.write(saved);
+        } else if (error.reason === "TOKEN_ALREADY_USED") {
+            // The token will be public with that ballot: it must not stay here next to the student
+            store.clear();
         }
         throw error.reason ? new BallotRefused(error.reason, receiptHash) : error;
     }
