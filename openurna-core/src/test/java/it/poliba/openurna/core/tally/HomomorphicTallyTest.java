@@ -60,7 +60,7 @@ class HomomorphicTallyTest {
     }
 
     private static PartialDecryptionPayload partial(int scrutineer, BigInteger share, List<EncryptedBallot> ballots) {
-        Map<String, ElGamalCiphertext> totals = HomomorphicTally.encryptedTotals(ballots);
+        Map<String, ElGamalCiphertext> totals = HomomorphicTally.encryptedTotals(CONFIG, ballots);
         return new PartialDecryptionPayload("demo-2026", scrutineer, "hash", CONFIG.options().stream()
                 .map(option -> new DecryptionShare(option.id(),
                         totals.containsKey(option.id()) ? totals.get(option.id()).c1().modPow(share, P) : ONE, ONE, ONE))

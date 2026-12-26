@@ -102,6 +102,9 @@
             </tbody>
         </table>
     </section>
+    <p th:if="${published and phase == 'PUBLISHED'}">
+        <a class="button" th:href="@{/configuration}">Prepara una nuova elezione</a>
+    </p>
 </main>
 </body>
 </html>

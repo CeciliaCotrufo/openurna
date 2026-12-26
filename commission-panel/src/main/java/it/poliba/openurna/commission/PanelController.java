@@ -118,12 +118,10 @@ public class PanelController {
 
     @GetMapping("/configuration")
     String configuration(Model model) {
-        if (service.isPublished()) {
+        if (!service.canConfigure()) {
             return "redirect:/";
         }
-        Election election = service.current();
-        model.addAttribute("form",
-                election.config() == null ? ElectionForm.empty() : ElectionForm.from(election.config()));
+        model.addAttribute("form", service.draftConfig().map(ElectionForm::from).orElseGet(ElectionForm::empty));
         return "configuration";
     }
 

@@ -66,12 +66,16 @@ final class SampleTally {
 
     /** Two votes for the candidate, one for the other list and a blank ballot; then the seal. */
     void voteAndSeal(int declaredVotes) {
+        BallotOption candidate = new BallotOption("lista-1", "candidato-1");
+        voteAndSeal(declaredVotes, candidate, new BallotOption("lista-2", null), BallotOption.BLANK, candidate);
+    }
+
+    void voteAndSeal(int declaredVotes, BallotOption... votes) {
         ElectionKeys keys = new ElectionKeys(ELECTION_KEY, 2, IntStream.rangeClosed(1, 3)
                 .mapToObj(i -> new ScrutineerKey(i, G.modPow(share(i), P), List.of(), null)).toList());
         board.publish(EntryType.CONFIG, ConfigPayload.complete(CONFIG, new byte[0], keys));
         changePhase(ElectionPhase.OPEN);
-        BallotOption candidate = new BallotOption("lista-1", "candidato-1");
-        for (BallotOption vote : List.of(candidate, new BallotOption("lista-2", null), BallotOption.BLANK, candidate)) {
+        for (BallotOption vote : votes) {
             EncryptedBallot ballot = encrypt(vote);
             ballots.add(ballot);
             byte[] token = new byte[VotingToken.VALUE_BYTES];
@@ -97,7 +101,7 @@ final class SampleTally {
     }
 
     void decrypt(int scrutineer, String sender, String sealHash, BigInteger share) {
-        Map<String, ElGamalCiphertext> totals = HomomorphicTally.encryptedTotals(ballots);
+        Map<String, ElGamalCiphertext> totals = HomomorphicTally.encryptedTotals(CONFIG, ballots);
         board.add(EntryType.PARTIAL_DECRYPTION, new PartialDecryptionPayload(ELECTION, scrutineer, sealHash,
                 CONFIG.options().stream().map(option -> new DecryptionShare(option.id(),
                         totals.get(option.id()).c1().modPow(share, P), ONE, ONE)).toList()), sender);

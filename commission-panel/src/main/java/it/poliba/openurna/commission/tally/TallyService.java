@@ -90,11 +90,11 @@ public class TallyService {
         ConfigPayload config = config(electionId);
         BoardEntry seal = requireSeal(electionId);
         List<EncryptedBallot> ballots = ballots(electionId, seal);
-        Map<String, ElGamalCiphertext> totals = HomomorphicTally.encryptedTotals(ballots);
+        Map<String, ElGamalCiphertext> totals = HomomorphicTally.encryptedTotals(config.election(), ballots);
 
         List<PartialDecryptionPayload> valid = partials(config, seal).values().stream()
                 .filter(partial -> proofs.isValid(
-                        partial, config.scrutineers().get(partial.scrutineerIndex() - 1), totals))
+                        partial, config.scrutineers().get(partial.scrutineerIndex() - 1).verificationKey(), totals))
                 .toList();
         if (valid.size() < threshold(config)) {
             throw new TallyException("Servono le decifrature valide di almeno " + threshold(config) + " scrutatori.");

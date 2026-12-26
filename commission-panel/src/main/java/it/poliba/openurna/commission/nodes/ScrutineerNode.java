@@ -24,7 +24,7 @@ public class ScrutineerNode {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
 
-    private record DkgRequest(String electionId, int threshold) {
+    private record DkgRequest(String electionId, int threshold, String attemptId) {
     }
 
     private record DkgAnswer(DkgStatus status) {
@@ -63,13 +63,14 @@ public class ScrutineerNode {
         return index;
     }
 
-    void startDkg(String electionId, int threshold) {
+    /** @param attemptId the same on all the nodes, so they never mix the messages of two attempts */
+    void startDkg(String electionId, int threshold, String attemptId) {
         int status = send(request("/dkg")
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofByteArray(
-                        BulletinJson.write(new DkgRequest(electionId, threshold))))).statusCode();
+                        BulletinJson.write(new DkgRequest(electionId, threshold, attemptId))))).statusCode();
         if (status == 409) {
-            throw new NodeException("Lo scrutatore " + index + " ha già una chiave per questa elezione.");
+            throw new NodeException("Lo scrutatore " + index + " ha già una chiave definitiva o ne sta creando un'altra.");
         }
         requireSuccess(status);
     }

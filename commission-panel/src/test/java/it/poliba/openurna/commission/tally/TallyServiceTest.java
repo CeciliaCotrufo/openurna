@@ -3,6 +3,7 @@ package it.poliba.openurna.commission.tally;
 import it.poliba.openurna.commission.nodes.DecryptionStatus;
 import it.poliba.openurna.commission.nodes.NodeStatus;
 import it.poliba.openurna.commission.nodes.TallyNodes;
+import it.poliba.openurna.core.election.BallotOption;
 import it.poliba.openurna.core.tally.ElectionResult;
 import org.junit.jupiter.api.Test;
 
@@ -11,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 
 import static it.poliba.openurna.commission.tally.SampleTally.ELECTION;
+import static it.poliba.openurna.core.crypto.GroupParameters.G;
+import static it.poliba.openurna.core.crypto.GroupParameters.P;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -23,7 +26,7 @@ class TallyServiceTest {
     private final FakeBoard board = new FakeBoard();
     private final SampleTally sample = new SampleTally(board);
     private final TallyNodes nodes = mock(TallyNodes.class);
-    private final TallyService service = new TallyService(board, nodes, (partial, scrutineer, totals) -> true);
+    private final TallyService service = new TallyService(board, nodes, (partial, key, totals) -> true);
 
     private void assertProblem(String message, TallyService tally) {
         String actual = assertThrows(TallyException.class, () -> tally.count(ELECTION)).getMessage();
@@ -78,7 +81,7 @@ class TallyServiceTest {
         sample.decrypt(1, 3);
         sample.decrypt(2, "scrutineer-2", sample.sealHash(), BigInteger.TWO);
         TallyService checking = new TallyService(board, nodes,
-                (partial, scrutineer, totals) -> scrutineer.index() == partial.scrutineerIndex() && scrutineer.index() != 2);
+                (partial, key, totals) -> key.equals(G.modPow(SampleTally.share(1), P)) || key.equals(G.modPow(SampleTally.share(3), P)));
 
         assertEquals(1, checking.count(ELECTION).blankVotes());
     }
@@ -89,6 +92,20 @@ class TallyServiceTest {
         sample.decrypt(1, 2);
 
         assertProblem("ci sono 4 voti, ma l'urna ne ha dichiarati 5", service);
+    }
+
+    /** The check of the proofs needs a total for every option, also when nobody voted. */
+    @Test
+    void electionWithoutVotesHasAResult() {
+        sample.voteAndSeal(0, new BallotOption[0]);
+        sample.decrypt(1, 2);
+        TallyService checking = new TallyService(board, nodes, (partial, key, totals) ->
+                partial.shares().stream().allMatch(share -> totals.containsKey(share.optionId())));
+
+        ElectionResult result = checking.count(ELECTION);
+
+        assertEquals(0, result.blankVotes());
+        assertEquals(List.of(), result.electedCandidates());
     }
 
     @Test

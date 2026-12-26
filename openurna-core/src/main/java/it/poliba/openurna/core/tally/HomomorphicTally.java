@@ -43,7 +43,7 @@ public final class HomomorphicTally {
                                        List<PartialDecryptionPayload> partials) {
         Map<Integer, BigInteger> coefficients = lagrangeCoefficients(
                 partials.stream().map(PartialDecryptionPayload::scrutineerIndex).toList());
-        Map<String, ElGamalCiphertext> encrypted = encryptedTotals(ballots);
+        Map<String, ElGamalCiphertext> encrypted = encryptedTotals(config, ballots);
 
         List<BallotOption> votes = new ArrayList<>();
         for (BallotOption option : config.options()) {
@@ -52,8 +52,7 @@ public final class HomomorphicTally {
                 BigInteger share = partialValue(partial, option.id());
                 mask = mask.multiply(share.modPow(coefficients.get(partial.scrutineerIndex()), P)).mod(P);
             }
-            BigInteger power = encrypted.containsKey(option.id())
-                    ? encrypted.get(option.id()).c2().multiply(mask.modInverse(P)).mod(P) : BigInteger.ONE;
+            BigInteger power = encrypted.get(option.id()).c2().multiply(mask.modInverse(P)).mod(P);
             votes.addAll(Collections.nCopies(exponentOf(power, ballots.size(), option), option));
         }
         if (votes.size() != ballots.size()) {
@@ -62,9 +61,14 @@ public final class HomomorphicTally {
         return new CountingRuleRegistry().get(config.countingRule()).tally(votes, config);
     }
 
-    /** Product of the ciphertexts of each option: the base of the partial decryptions. */
-    public static Map<String, ElGamalCiphertext> encryptedTotals(List<EncryptedBallot> ballots) {
+    /**
+     * Product of the ciphertexts of each option: the base of the partial decryptions. Every
+     * option has a total, equal to (1, 1) if nobody voted.
+     */
+    public static Map<String, ElGamalCiphertext> encryptedTotals(ElectionConfig config, List<EncryptedBallot> ballots) {
         Map<String, ElGamalCiphertext> totals = new HashMap<>();
+        config.options().forEach(option ->
+                totals.put(option.id(), new ElGamalCiphertext(BigInteger.ONE, BigInteger.ONE)));
         for (EncryptedBallot ballot : ballots) {
             for (EncryptedSelection selection : ballot.selections()) {
                 totals.merge(selection.optionId(), selection.ciphertext(), (a, b) -> new ElGamalCiphertext(

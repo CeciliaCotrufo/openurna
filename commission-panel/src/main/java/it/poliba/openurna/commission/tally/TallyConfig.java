@@ -8,10 +8,10 @@ public class TallyConfig {
 
     /**
      * Provisional: the proofs are not checked yet, so a dishonest scrutineer could change the
-     * totals. To be replaced with the verification in openurna-core before a real election.
+     * totals. To be replaced with {@code PartialDecryptionVerifier::isValid} before a real election.
      */
     @Bean
     DecryptionProofCheck decryptionProofCheck() {
-        return (partial, scrutineer, totals) -> true;
+        return (partial, verificationKey, totals) -> true;
     }
 }
