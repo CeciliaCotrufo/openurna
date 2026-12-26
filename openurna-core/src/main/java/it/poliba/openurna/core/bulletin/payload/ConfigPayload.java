@@ -11,13 +11,14 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Content of the CONFIG entry, written by the commission panel (RF1). The last three fields
- * come from the distributed key generation: before it they are null and not written in the JSON.
+ * Content of the CONFIG entry, written by the commission panel (RF1). The fields that
+ * are null, for example without the distributed key generation, are not written in the JSON.
  *
  * @param tokenKey    public key of the voting tokens (X.509 encoding)
  * @param electionKey public key that encrypts the ballots
  * @param threshold   scrutineers needed to decrypt the totals
  * @param scrutineers public data of each scrutineer, in order of index
+ * @param ballotBoxes keys that check the receipts; null in the local tests without certificates
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ConfigPayload(
@@ -27,7 +28,8 @@ public record ConfigPayload(
         @JsonDeserialize(using = BulletinJson.ElementDeserializer.class)
         BigInteger electionKey,
         Integer threshold,
-        List<ScrutineerKey> scrutineers) {
+        List<ScrutineerKey> scrutineers,
+        List<BallotBoxKey> ballotBoxes) {
 
     public ConfigPayload {
         Objects.requireNonNull(election, "election");
@@ -39,11 +41,13 @@ public record ConfigPayload(
 
     /** Configuration without the data of the scrutineers. */
     public ConfigPayload(ElectionConfig election, byte[] tokenKey, BigInteger electionKey) {
-        this(election, tokenKey, electionKey, null, null);
+        this(election, tokenKey, electionKey, null, null, null);
     }
 
     /** Complete configuration, after the distributed key generation. */
-    public static ConfigPayload complete(ElectionConfig election, byte[] tokenKey, ElectionKeys keys) {
-        return new ConfigPayload(election, tokenKey, keys.electionKey(), keys.threshold(), keys.scrutineers());
+    public static ConfigPayload complete(ElectionConfig election, byte[] tokenKey, ElectionKeys keys,
+                                         List<BallotBoxKey> ballotBoxes) {
+        return new ConfigPayload(election, tokenKey, keys.electionKey(), keys.threshold(), keys.scrutineers(),
+                ballotBoxes);
     }
 }

@@ -59,7 +59,7 @@ class BallotBoxServiceTest {
         VotingToken token = SampleBallots.token();
         EncryptedBallot ballot = SampleBallots.validBallot(token);
 
-        assertEquals(new Receipt(ID, ballot.receiptHash()), service.castBallot(ballot, token));
+        assertEquals(new Receipt(ID, ballot.receiptHash(), null, null), service.castBallot(ballot, token));
     }
 
     @Test

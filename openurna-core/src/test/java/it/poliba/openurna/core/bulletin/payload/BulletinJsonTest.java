@@ -91,11 +91,13 @@ class BulletinJsonTest {
     void completeConfigContainsTheScrutineers() {
         ScrutineerKey scrutineer = new ScrutineerKey(1, GroupParameters.G, List.of(GroupParameters.G), "PEM");
         ConfigPayload config = ConfigPayload.complete(CONFIG, new byte[] {1, 2, 3},
-                new ElectionKeys(GroupParameters.G, 1, List.of(scrutineer)));
+                new ElectionKeys(GroupParameters.G, 1, List.of(scrutineer)),
+                List.of(new BallotBoxKey("ballot-box-1", new byte[] {4, 5, 6})));
 
         assertTrue(json(config).matches(".*\"threshold\":1,\"scrutineers\":\\[\\{\"index\":1,"
                 + "\"verificationKey\":\"[0-9a-f]{1024}\",\"commitments\":\\[\"[0-9a-f]{1024}\"],"
-                + "\"certificate\":\"PEM\"}]}"), json(config));
+                + "\"certificate\":\"PEM\"}],"
+                + "\"ballotBoxes\":\\[\\{\"name\":\"ballot-box-1\",\"signingKey\":\"BAUG\"}]}"), json(config));
         assertEquals(List.of(scrutineer),
                 BulletinJson.read(BulletinJson.write(config), ConfigPayload.class).scrutineers());
     }

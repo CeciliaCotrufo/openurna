@@ -1,5 +1,6 @@
 package it.poliba.openurna.commission.nodes;
 
+import it.poliba.openurna.core.bulletin.client.ComponentCertificates;
 import it.poliba.openurna.core.bulletin.payload.BulletinJson;
 
 import java.io.ByteArrayInputStream;
@@ -29,11 +30,7 @@ record SignedAnswer(byte[] payload, byte[] signature, String certificate) {
         }
         X509Certificate signer = (X509Certificate) CertificateFactory.getInstance("X.509")
                 .generateCertificate(new ByteArrayInputStream(certificate.getBytes(StandardCharsets.US_ASCII)));
-        signer.verify(authority.getPublicKey());
-        signer.checkValidity();
-        if (!signer.getSubjectX500Principal().getName().equals("CN=" + nodeName)) {
-            throw new SignatureException("The certificate belongs to another component");
-        }
+        ComponentCertificates.requireIssuedTo(signer, nodeName, authority);
         Signature verifier = Signature.getInstance("SHA256withECDSA");
         verifier.initVerify(signer);
         verifier.update(payload);

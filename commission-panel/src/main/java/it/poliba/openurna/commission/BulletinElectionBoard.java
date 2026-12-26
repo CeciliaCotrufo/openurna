@@ -23,10 +23,12 @@ public class BulletinElectionBoard implements ElectionBoard {
 
     private final BulletinBoard board;
     private final TokenKeyClient tokenKeys;
+    private final BallotBoxKeys ballotBoxes;
 
-    public BulletinElectionBoard(BulletinBoard board, TokenKeyClient tokenKeys) {
+    public BulletinElectionBoard(BulletinBoard board, TokenKeyClient tokenKeys, BallotBoxKeys ballotBoxes) {
         this.board = board;
         this.tokenKeys = tokenKeys;
+        this.ballotBoxes = ballotBoxes;
     }
 
     @Override
@@ -38,7 +40,7 @@ public class BulletinElectionBoard implements ElectionBoard {
     @Override
     public void publishConfig(ElectionConfig config, ElectionKeys keys) {
         board.publish(EntryType.CONFIG,
-                ConfigPayload.complete(config, tokenKeys.tokenKey(config.electionId()), keys));
+                ConfigPayload.complete(config, tokenKeys.tokenKey(config.electionId()), keys, ballotBoxes.read()));
     }
 
     @Override

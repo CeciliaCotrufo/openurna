@@ -12,7 +12,7 @@ export class BallotRefused extends Error {
     }
 }
 
-/** The receipt is not the one of the ballot that was sent. */
+/** The receipt is not the one of the ballot that was sent, or its signature is wrong. */
 export class WrongReceipt extends Error {
 }
 
@@ -62,10 +62,30 @@ export async function castBallot(ballotBox, store, election, optionId) {
         if (receipt.electionId !== election.electionId || receipt.ballotHash !== pending.receiptHash) {
             throw new WrongReceipt("The receipt belongs to another ballot");
         }
+        // Without the keys in CONFIG, only in the local tests, the receipts are not signed
+        if (election.ballotBoxes && !await isSigned(receipt, election.ballotBoxes)) {
+            throw new WrongReceipt("The signature of the receipt is not valid");
+        }
         // The token is spent: from now on nothing in this browser links the student to the ballot
         store.clear();
         return receipt.ballotHash;
     });
+}
+
+/** Checks the signature with the key that the commission published for that ballot box. */
+async function isSigned({ electionId, ballotHash, signer, signature }, ballotBoxes) {
+    const ballotBox = ballotBoxes.find(({ name }) => name === signer);
+    if (!ballotBox || !signature) {
+        return false;
+    }
+    const algorithm = { name: "ECDSA", namedCurve: "P-256", hash: "SHA-256" };
+    const key = await crypto.subtle.importKey("spki", fromBase64(ballotBox.signingKey), algorithm, false, ["verify"]);
+    return crypto.subtle.verify(algorithm, key, fromBase64(signature),
+        new TextEncoder().encode(`RECEIPT\n${electionId}\n${ballotHash}`));
+}
+
+function fromBase64(text) {
+    return Uint8Array.from(atob(text), c => c.charCodeAt(0));
 }
 
 async function encrypt(store, saved, election, optionId) {

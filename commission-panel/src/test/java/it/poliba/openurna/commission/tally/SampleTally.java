@@ -73,7 +73,7 @@ final class SampleTally {
     void voteAndSeal(int declaredVotes, BallotOption... votes) {
         ElectionKeys keys = new ElectionKeys(ELECTION_KEY, 2, IntStream.rangeClosed(1, 3)
                 .mapToObj(i -> new ScrutineerKey(i, G.modPow(share(i), P), List.of(), null)).toList());
-        board.publish(EntryType.CONFIG, ConfigPayload.complete(CONFIG, new byte[0], keys));
+        board.publish(EntryType.CONFIG, ConfigPayload.complete(CONFIG, new byte[0], keys, null));
         changePhase(ElectionPhase.OPEN);
         for (BallotOption vote : votes) {
             EncryptedBallot ballot = encrypt(vote);

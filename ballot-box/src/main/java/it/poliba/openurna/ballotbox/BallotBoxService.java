@@ -29,9 +29,11 @@ public class BallotBoxService {
 
     private final BallotValidator firstValidator;
     private final BallotRepository ballots;
+    private final ReceiptSigner signer;
 
-    public BallotBoxService(ElectionRepository elections, BallotRepository ballots) {
+    public BallotBoxService(ElectionRepository elections, BallotRepository ballots, ReceiptSigner signer) {
         this.ballots = ballots;
+        this.signer = signer;
         this.firstValidator = new ElectionOpenValidator(elections);
         firstValidator.setNext(new TokenSignatureValidator(elections))
                 .setNext(new TokenNotSpentValidator(ballots))
@@ -56,7 +58,7 @@ public class BallotBoxService {
         } catch (IllegalPhaseException e) {
             throw rejected(RejectionReason.ELECTION_NOT_OPEN);
         }
-        return new Receipt(ballot.electionId(), ballot.receiptHash());
+        return signer.receipt(ballot.electionId(), ballot.receiptHash());
     }
 
     /** Logs only the reason, never the token or the ballot (RNF1). */

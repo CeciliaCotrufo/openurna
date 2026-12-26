@@ -13,11 +13,12 @@ export async function readElection(board) {
         return null;
     }
     const change = await board.latest("PHASE_CHANGE");
-    const { election, tokenKey, electionKey } = config.content;
+    const { election, tokenKey, electionKey, ballotBoxes } = config.content;
     return {
         ...election,
         tokenKey,
         electionKey,
+        ballotBoxes,
         phase: change?.sequence > config.sequence ? change.content.phase : "CONFIGURING"
     };
 }
