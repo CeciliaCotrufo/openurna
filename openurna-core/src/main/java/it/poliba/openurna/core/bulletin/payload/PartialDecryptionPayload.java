@@ -1,6 +1,7 @@
 package it.poliba.openurna.core.bulletin.payload;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Content of a PARTIAL_DECRYPTION entry, written by a scrutineer node (RF11).
@@ -13,6 +14,11 @@ public record PartialDecryptionPayload(String electionId, int scrutineerIndex, S
                                        List<DecryptionShare> shares) {
 
     public PartialDecryptionPayload {
+        Objects.requireNonNull(electionId, "electionId");
+        Objects.requireNonNull(sealHash, "sealHash");
         shares = List.copyOf(shares);
+        if (scrutineerIndex < 1) {
+            throw new IllegalArgumentException("The scrutineers are numbered from 1");
+        }
     }
 }

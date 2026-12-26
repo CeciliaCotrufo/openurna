@@ -7,10 +7,10 @@ import java.math.BigInteger;
 import java.util.Objects;
 
 /**
- * Part of the decryption of the total of one option, computed by one scrutineer node.
+ * Partial decryption of the total of one option, computed by one scrutineer node.
  *
- * @param partialValue   {@code C1^x mod p}, where C1 is the product of the c1 of all the
- *                       ballots and x is the secret share of the node
+ * @param partialValue   C1^x mod p, where C1 is the product of the c1 of all the ballots
+ *                       and x is the secret share of the node
  * @param proofChallenge Chaum-Pedersen proof that the node used its own share
  * @param proofResponse  second part of the proof
  */
@@ -25,5 +25,7 @@ public record DecryptionShare(
     public DecryptionShare {
         Objects.requireNonNull(optionId, "optionId");
         Objects.requireNonNull(partialValue, "partialValue");
+        Objects.requireNonNull(proofChallenge, "proofChallenge");
+        Objects.requireNonNull(proofResponse, "proofResponse");
     }
 }

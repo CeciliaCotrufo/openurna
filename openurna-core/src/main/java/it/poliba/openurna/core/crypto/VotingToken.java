@@ -20,10 +20,10 @@ public record VotingToken(byte[] value, byte[] signature) {
         Objects.requireNonNull(value, "value");
         Objects.requireNonNull(signature, "signature");
         if (value.length != VALUE_BYTES) {
-            throw new IllegalArgumentException("Token value must be " + VALUE_BYTES + "bytes");
+            throw new IllegalArgumentException("Token value must be " + VALUE_BYTES + " bytes");
         }
         if (signature.length != SIGNATURE_BYTES) {
-            throw new IllegalArgumentException("Token signature must be " + SIGNATURE_BYTES + "bytes");
+            throw new IllegalArgumentException("Token signature must be " + SIGNATURE_BYTES + " bytes");
         }
         value = value.clone();
         signature = signature.clone();
