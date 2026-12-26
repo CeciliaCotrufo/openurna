@@ -2,6 +2,8 @@ package it.poliba.openurna.ballotbox.storage;
 
 import it.poliba.openurna.ballotbox.SampleBallots;
 import it.poliba.openurna.ballotbox.TestDatabase;
+import it.poliba.openurna.core.bulletin.payload.BulletinJson;
+import it.poliba.openurna.core.bulletin.payload.VotePayload;
 import it.poliba.openurna.core.crypto.EncryptedBallot;
 import it.poliba.openurna.core.crypto.VotingToken;
 import it.poliba.openurna.core.election.ElectionPhase;
@@ -24,7 +26,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -56,6 +57,11 @@ class BallotRepositoryTest {
         return jdbc.sql("SELECT count(*) FROM " + table).query(Integer.class).single();
     }
 
+    private VotePayload savedVote() {
+        return BulletinJson.read(jdbc.sql("SELECT content FROM ballot").query(byte[].class).single(),
+                VotePayload.class);
+    }
+
     @Test
     void ballotAndTokenAreSavedTogether() {
         EncryptedBallot ballot = SampleBallots.ballot();
@@ -64,10 +70,7 @@ class BallotRepositoryTest {
         assertTrue(ballots.save(ballot, token));
 
         assertEquals(1, rows("spent_token"));
-        assertArrayEquals(ballot.canonicalBytes(),
-                jdbc.sql("SELECT content FROM ballot").query(byte[].class).single());
-        assertArrayEquals(token.signature(),
-                jdbc.sql("SELECT token_signature FROM ballot").query(byte[].class).single());
+        assertEquals(new VotePayload(ballot, token), savedVote());
     }
 
     @Test
@@ -93,8 +96,7 @@ class BallotRepositoryTest {
         assertFalse(ballots.save(SampleBallots.ballot(), token));
 
         assertEquals(1, rows("ballot"));
-        assertArrayEquals(first.canonicalBytes(),
-                jdbc.sql("SELECT content FROM ballot").query(byte[].class).single());
+        assertEquals(new VotePayload(first, token), savedVote());
     }
 
     @Test
