@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Elezione')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+    <p class="problem" role="alert" th:if="${problem}" th:text="${problem}"></p>
+
+    <h1 th:text="${election == null} ? 'Nessuna elezione configurata' : ${election.title()}"></h1>
+    <p>Fase: <strong th:text="#{${'phase.' + phase}}"></strong></p>
+
+    <dl th:if="${election}">
+        <dt>Identificativo</dt><dd th:text="${election.electionId()}"></dd>
+        <dt>Dipartimenti</dt><dd th:text="${election.departments()}"></dd>
+        <dt>Seggi</dt><dd th:text="${election.seats()}"></dd>
+        <dt>Regola di conteggio</dt><dd th:text="#{${'rule.' + election.countingRule()}}"></dd>
+        <dt>Apertura prevista</dt><dd th:text="${#temporals.format(election.opensAt(), 'dd/MM/yyyy HH:mm')}"></dd>
+        <dt>Chiusura prevista</dt><dd th:text="${#temporals.format(election.closesAt(), 'dd/MM/yyyy HH:mm')}"></dd>
+        <dt>Opzioni sulla scheda</dt><dd th:text="${optionCount} + ' (compresa la scheda bianca)'"></dd>
+        <th:block th:each="list : ${election.lists()}">
+            <dt th:text="${list.name()}"></dt>
+            <dd class="lines" th:text="${list.candidates().isEmpty()} ? 'Nessun candidato' : ${list.candidates()}"></dd>
+        </th:block>
+    </dl>
+
+    <section th:if="${!published}">
+        <p><a class="button" th:href="@{/configuration}"
+              th:text="${election == null} ? 'Configura l\'elezione' : 'Modifica'"></a></p>
+        <form th:if="${election}" th:action="@{/configuration/publish}" method="post">
+            <label><input type="checkbox" required> Ho controllato i dati: dopo non si possono modificare.</label>
+            <button>Pubblica la configurazione</button>
+        </form>
+    </section>
+
+    <form th:if="${published and phase == 'CONFIGURING'}" th:action="@{/open}" method="post">
+        <label><input type="checkbox" required> Confermo: il voto si apre adesso.</label>
+        <button>Apri il voto</button>
+    </form>
+
+    <form th:if="${phase == 'OPEN'}" th:action="@{/close}" method="post">
+        <label><input type="checkbox" required> Confermo: il voto si chiude adesso e non si può riaprire.</label>
+        <button>Chiudi il voto</button>
+    </form>
+
+    <p th:if="${phase == 'CLOSED'}">Lo scrutinio può partire quando gli scrutatori confermano la bacheca.</p>
+</main>
+</body>
+</html>
