@@ -29,7 +29,7 @@ public final class CanonicalEncoding {
         }
         int size = raw.length - start;
         if(size > length){
-            throw new IllegalArgumentException("VAlue does not fit in" + length + "bytes");
+            throw new IllegalArgumentException("Value does not fit in" + length + "bytes");
         }
         byte[] out = new byte[length];
         System.arraycopy(raw, start, out, length - size, size);

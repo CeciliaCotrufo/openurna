@@ -35,6 +35,7 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       KEYCLOAK_OIDC_SECRET: ${KEYCLOAK_OIDC_SECRET}
+      KEYCLOAK_PANEL_SECRET: ${KEYCLOAK_PANEL_SECRET}
       KC_HOSTNAME: http://localhost:8180
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     ports:
@@ -42,7 +43,7 @@ services:
     volumes:
       - keycloak-data:/opt/keycloak/data
       - ./keycloak:/opt/keycloak/data/import
-    networks: [identity-net]
+    networks: [identity-net, panel-net]
     restart: unless-stopped
 
   identity-db:
@@ -83,7 +84,7 @@ services:
     depends_on:
       identity-db:
         condition: service_healthy
-    networks: [identity-net, identity-board-net]
+    networks: [identity-net, identity-board-net, panel-net]
     restart: unless-stopped
 
   ballot-db:
@@ -124,6 +125,34 @@ services:
       - ballot-box-1
       - ballot-box-2
     networks: [ballot-net]
+    restart: unless-stopped
+
+  voting-app:
+    build:
+      context: .
+      args:
+        MODULE: voting-app
+    image: openurna/voting-app
+    environment:
+      SERVER_PORT: 8087
+    ports:
+      - "8087:8087"
+    networks: [app-net]
+    restart: unless-stopped
+
+  commission-panel:
+    build:
+      context: .
+      args:
+        MODULE: commission-panel
+    image: openurna/commission-panel
+    environment:
+      SERVER_PORT: 8088
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      KEYCLOAK_PANEL_SECRET: ${KEYCLOAK_PANEL_SECRET}
+    ports:
+      - "8088:8088"
+    networks: [panel-net, board-net]
     restart: unless-stopped
 
   bulletin-db:
@@ -173,7 +202,7 @@ services:
       - ./certs/ca.crt:/certs/ca.crt:ro
       - ./certs/scrutineer-1.crt:/certs/node.crt:ro
       - ./certs/scrutineer-1.key:/certs/node.key:ro
-      
+
   scrutineer-2:
     <<: *scrutineer-node
     environment:
@@ -184,7 +213,7 @@ services:
       - ./certs/ca.crt:/certs/ca.crt:ro
       - ./certs/scrutineer-2.crt:/certs/node.crt:ro
       - ./certs/scrutineer-2.key:/certs/node.key:ro
-      
+
   scrutineer-3:
     <<: *scrutineer-node
     environment:
@@ -195,13 +224,15 @@ services:
       - ./certs/ca.crt:/certs/ca.crt:ro
       - ./certs/scrutineer-3.crt:/certs/node.crt:ro
       - ./certs/scrutineer-3.key:/certs/node.key:ro
-      
+
 networks:
-  identity-net:       
-  ballot-net:         
-  board-net:          
-  identity-board-net: 
-  ballot-board-net:    
+  identity-net:
+  ballot-net:
+  board-net:
+  identity-board-net:
+  ballot-board-net:
+  app-net:
+  panel-net:
 
 volumes:
   identity-db-data:

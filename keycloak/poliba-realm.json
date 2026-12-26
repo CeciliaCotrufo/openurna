@@ -86,6 +86,13 @@
         "clientRole": false,
         "containerId": "b65384f6-4466-4a65-acd0-8ba45aff2201",
         "attributes": {}
+      },
+      {
+        "name": "commission",
+        "description": "Electoral commission: configures the election and changes its phases",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
       }
     ],
     "client": {
@@ -655,6 +662,29 @@
       ],
       "notBefore": 0,
       "groups": []
+    },
+    {
+      "username": "a.conti",
+      "firstName": "Anna",
+      "lastName": "Conti",
+      "email": "a.conti@poliba.it",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "userLabel": "My password",
+          "createdDate": 1797701806800,
+          "secretData": "{\"value\":\"kM5PyMcrNTb65bRXMwzg1J+WWeZhvXWGlPpknKiOe+E=\",\"salt\":\"fdpqWhIRRPt2QbsoNZqRZw==\",\"additionalParameters\":{}}",
+          "credentialData": "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+        }
+      ],
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-poliba",
+        "commission"
+      ],
+      "groups": []
     }
   ],
   "scopeMappings": [
@@ -1201,6 +1231,52 @@
         "offline_access",
         "microprofile-jwt"
       ]
+    },
+    {
+      "clientId": "openurna-commission-panel",
+      "name": "OpenUrna commission panel",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_PANEL_SECRET}",
+      "redirectUris": [
+        "http://localhost:8088/login/oauth2/code/keycloak"
+      ],
+      "webOrigins": [],
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8088/"
+      },
+      "protocolMappers": [
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "basic",
+        "email"
+      ],
+      "optionalClientScopes": []
     }
   ],
   "clientScopes": [
