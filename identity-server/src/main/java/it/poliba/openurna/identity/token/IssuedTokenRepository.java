@@ -45,4 +45,12 @@ public class IssuedTokenRepository {
                 .single();
         return Arrays.equals(recorded, blindedMessage);
     }
+
+    /** Number of tokens issued for the election. */
+    public int count(String electionId) {
+        return jdbc.sql("SELECT count(*) FROM issued_token WHERE election_id = :election")
+                .param("election", electionId)
+                .query(Integer.class)
+                .single();
+    }
 }
