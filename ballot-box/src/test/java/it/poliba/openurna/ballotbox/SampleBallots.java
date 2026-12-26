@@ -1,6 +1,8 @@
 package it.poliba.openurna.ballotbox;
 
+import it.poliba.openurna.ballotbox.storage.StoredElection;
 import it.poliba.openurna.ballotbox.validation.BallotSubmission;
+import it.poliba.openurna.core.crypto.BallotEncryptor;
 import it.poliba.openurna.core.crypto.BinaryProof;
 import it.poliba.openurna.core.crypto.ElGamalCiphertext;
 import it.poliba.openurna.core.crypto.EncryptedBallot;
@@ -11,6 +13,7 @@ import it.poliba.openurna.core.crypto.VotingToken;
 import it.poliba.openurna.core.election.BallotOption;
 import it.poliba.openurna.core.election.Candidate;
 import it.poliba.openurna.core.election.ElectionConfig;
+import it.poliba.openurna.core.election.ElectionPhase;
 import it.poliba.openurna.core.election.ElectoralList;
 import org.bouncycastle.crypto.CryptoException;
 import org.bouncycastle.crypto.digests.SHA384Digest;
@@ -29,14 +32,17 @@ import java.util.List;
 
 /**
  * Data for the tests: an election, tokens signed with its key and ballots with the
- * right format. The proofs inside the ballots are not real.
+ * right format. Only {@link #validBallot} creates real proofs, because they are slow.
  */
 public final class SampleBallots {
 
     public static final ElectionConfig CONFIG = config("demo-2026");
+    public static final List<String> OPTIONS = CONFIG.options().stream().map(BallotOption::id).toList();
     public static final KeyPair TOKEN_KEY = newKey();
 
     private static final SecureRandom RANDOM = new SecureRandom();
+
+    public static final BigInteger ELECTION_KEY = randomElement();
 
     private SampleBallots() {
     }
@@ -49,13 +55,23 @@ public final class SampleBallots {
                 Instant.parse("2027-03-01T08:00:00Z"), Instant.parse("2027-03-02T18:00:00Z"), "LIST_WITH_PREFERENCE");
     }
 
+    /** The sample election as the ballot box saves it. */
+    public static StoredElection election(ElectionPhase phase) {
+        return new StoredElection(CONFIG, TOKEN_KEY.getPublic().getEncoded(), ELECTION_KEY, phase);
+    }
+
     public static BallotSubmission submission() {
         return new BallotSubmission(ballot(), token());
     }
 
+    /** A ballot with real proofs, which can be sent only with this token. */
+    public static EncryptedBallot validBallot(VotingToken token) {
+        return new BallotEncryptor(CONFIG.electionId(), OPTIONS, ELECTION_KEY).encrypt("lista-a:rossi", token.value());
+    }
+
     /** A new ballot, different from the previous ones, for the sample election. */
     public static EncryptedBallot ballot() {
-        return ballot(CONFIG.electionId(), CONFIG.options().stream().map(BallotOption::id).toList());
+        return ballot(CONFIG.electionId(), OPTIONS);
     }
 
     public static EncryptedBallot ballot(String electionId, List<String> optionIds) {

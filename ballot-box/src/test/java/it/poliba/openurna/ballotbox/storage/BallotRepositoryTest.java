@@ -49,8 +49,7 @@ class BallotRepositoryTest {
     @BeforeEach
     void openElection() {
         jdbc.sql("TRUNCATE election CASCADE").update();
-        elections.save(new StoredElection(SampleBallots.CONFIG,
-                SampleBallots.TOKEN_KEY.getPublic().getEncoded(), ElectionPhase.OPEN));
+        elections.save(SampleBallots.election(ElectionPhase.OPEN));
     }
 
     private int rows(String table) {
