@@ -31,8 +31,8 @@ class VotingPageTest {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
-                        containsString("data-election-id=\"demo-2026\""),
                         containsString("data-identity-server=\"http://localhost:8081\""),
+                        containsString("data-bulletin-board=\"http://localhost:8083\""),
                         containsString("href=\"http://localhost:8081/voting-app\""))));
     }
 
@@ -40,7 +40,7 @@ class VotingPageTest {
     void browserCanContactOnlyTheListedServers() throws Exception {
         mvc.perform(get("/")).andExpect(content().string(allOf(
                 containsString("default-src &#39;self&#39;"),
-                containsString("connect-src http://localhost:8081;"))));
+                containsString("connect-src http://localhost:8081 http://localhost:8083;"))));
     }
 
     @Test

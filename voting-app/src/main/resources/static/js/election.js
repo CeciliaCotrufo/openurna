@@ -1,23 +1,34 @@
-// Election shown on the ballot. Provisional: these data will come from the CONFIG entry
-// of the bulletin board. The option ids are the same as BallotOption in openurna-core.
+// Election shown on the ballot, read from the bulletin board. The option ids are the
+// same as BallotOption in openurna-core.
 
 const BLANK_ID = "BLANK";
 
-export async function readElection() {
+/**
+ * Current election with its phase, or null if the commission has not published one yet.
+ * An entry that comes before CONFIG belongs to a previous election.
+ */
+export async function readElection(board) {
+    const config = await board.latest("CONFIG");
+    if (!config) {
+        return null;
+    }
+    const change = await board.latest("PHASE_CHANGE");
+    const { election, tokenKey, electionKey } = config.content;
     return {
-        title: "Consiglio di Dipartimento DEI",
-        lists: [
-            {
-                id: "lista-1",
-                name: "Lista A",
-                candidates: [
-                    { id: "candidato-1", name: "Candidato A1" },
-                    { id: "candidato-2", name: "Candidato A2" }
-                ]
-            },
-            { id: "lista-2", name: "Lista B", candidates: [{ id: "candidato-1", name: "Candidato B1" }] }
-        ]
+        ...election,
+        tokenKey,
+        electionKey,
+        phase: change?.sequence > config.sequence ? change.content.phase : "CONFIGURING"
     };
+}
+
+/** Result of the election, on the board from the PUBLISHED phase on. */
+export async function readResult(board, election) {
+    const entry = await board.latest("RESULT");
+    if (entry?.content.electionId !== election.electionId) {
+        throw new Error("The result of this election is missing");
+    }
+    return entry.content.result;
 }
 
 /** Options in ballot order, grouped as they are shown to the student. */
@@ -37,4 +48,20 @@ export function ballotGroups(election) {
         name: "Nessuna lista",
         options: [{ id: BLANK_ID, label: "Scheda bianca", choice: "Scheda bianca" }]
     }];
+}
+
+/** Rows of the result table, in ballot order: name, votes, seats, elected or not. */
+export function resultRows(election, result) {
+    const rows = election.lists.flatMap(list => [
+        { name: list.name, isList: true, votes: result.votesByList[list.id], seats: result.seatsByList[list.id] },
+        ...list.candidates.map(candidate => {
+            const id = `${list.id}:${candidate.id}`;
+            return {
+                name: candidate.name,
+                votes: result.votesByCandidate[id],
+                elected: result.electedCandidates.includes(id)
+            };
+        })
+    ]);
+    return [...rows, { name: "Schede bianche", isList: true, votes: result.blankVotes }];
 }

@@ -12,20 +12,20 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class VotingController {
 
-    private final String electionId;
     private final String identityServer;
+    private final String bulletinBoard;
 
     public VotingController(
-            @Value("${openurna.election.id}") String electionId,
-            @Value("${openurna.voting.identity-server}") String identityServer) {
-        this.electionId = electionId;
+            @Value("${openurna.voting.identity-server}") String identityServer,
+            @Value("${openurna.voting.bulletin-board}") String bulletinBoard) {
         this.identityServer = identityServer;
+        this.bulletinBoard = bulletinBoard;
     }
 
     @GetMapping("/")
     String vote(Model model) {
-        model.addAttribute("electionId", electionId);
         model.addAttribute("identityServer", identityServer);
+        model.addAttribute("bulletinBoard", bulletinBoard);
         return "vote";
     }
 }
