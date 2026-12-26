@@ -2,6 +2,7 @@ package it.poliba.openurna.commission;
 
 import it.poliba.openurna.commission.nodes.KeyGenerationService;
 import it.poliba.openurna.commission.nodes.NodeException;
+import it.poliba.openurna.commission.tally.TallyService;
 import it.poliba.openurna.core.election.ElectionConfig;
 import it.poliba.openurna.core.election.ElectionPhase;
 import it.poliba.openurna.core.election.ElectoralList;
@@ -23,7 +24,7 @@ class ElectionPanelServiceTest {
 
     private final InMemoryElectionBoard board = new InMemoryElectionBoard();
     private final KeyGenerationService keyGeneration = mock(KeyGenerationService.class);
-    private final ElectionPanelService service = new ElectionPanelService(board, keyGeneration);
+    private final ElectionPanelService service = new ElectionPanelService(board, keyGeneration, mock(TallyService.class));
 
     private static ElectionConfig config(String title) {
         return new ElectionConfig("demo-2026", title, List.of("DEI"),

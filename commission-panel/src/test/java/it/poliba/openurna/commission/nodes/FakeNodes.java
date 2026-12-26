@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import it.poliba.openurna.core.bulletin.payload.BulletinJson;
 import it.poliba.openurna.core.bulletin.payload.DkgPublicPayload;
+import it.poliba.openurna.core.bulletin.payload.SealHashPayload;
 
 import java.io.IOException;
 import java.math.BigInteger;
@@ -32,6 +33,8 @@ public class FakeNodes implements AutoCloseable {
 
     public final String[] status = {"NOT_STARTED", "NOT_STARTED", "NOT_STARTED"};
     public final DkgPublicPayload[] keys = new DkgPublicPayload[3];
+    /** Answers to GET /seal: null until the node receives the SEAL. */
+    public final SealHashPayload[] seals = new SealHashPayload[3];
     /** Bodies of the POST /dkg received by all the nodes. */
     public final List<String> started = new ArrayList<>();
     public int startAnswer = 202;
@@ -43,7 +46,7 @@ public class FakeNodes implements AutoCloseable {
             int node = i;
             keys[node] = key(node + 1, "demo-2026", power(11 + 23 + 31));
             HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-            server.createContext("/dkg", exchange -> answer(exchange, node));
+            server.createContext("/", exchange -> answer(exchange, node));
             server.start();
             servers.add(server);
         }
@@ -79,11 +82,18 @@ public class FakeNodes implements AutoCloseable {
         } else if (path.equals("/dkg/demo-2026")) {
             send(exchange, 200, ("{\"status\":\"" + status[node] + "\"}").getBytes(StandardCharsets.UTF_8));
         } else if (path.equals("/dkg/demo-2026/public") && status[node].equals("COMPLETED")) {
-            send(exchange, 200, BulletinJson.write(
-                    new SignedAnswer(BulletinJson.write(keys[node]), new byte[0], null)));
+            sendSigned(exchange, keys[node]);
+        } else if (path.equals("/seal/demo-2026") && seals[node] != null) {
+            sendSigned(exchange, seals[node]);
+        } else if (path.equals("/decryption/demo-2026")) {
+            send(exchange, 200, "{\"status\":\"WAITING_CONFIRMATION\"}".getBytes(StandardCharsets.UTF_8));
         } else {
             send(exchange, 404, new byte[0]);
         }
+    }
+
+    private static void sendSigned(HttpExchange exchange, Object payload) throws IOException {
+        send(exchange, 200, BulletinJson.write(new SignedAnswer(BulletinJson.write(payload), new byte[0], null)));
     }
 
     private static void send(HttpExchange exchange, int status, byte[] body) throws IOException {

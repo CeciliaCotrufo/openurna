@@ -4,6 +4,9 @@ import it.poliba.openurna.commission.nodes.DkgStatus;
 import it.poliba.openurna.commission.nodes.KeyGenerationService;
 import it.poliba.openurna.commission.nodes.NodeException;
 import it.poliba.openurna.commission.nodes.NodeStatus;
+import it.poliba.openurna.commission.nodes.SealStatus;
+import it.poliba.openurna.commission.tally.TallyException;
+import it.poliba.openurna.commission.tally.TallyService;
 import it.poliba.openurna.core.bulletin.client.BulletinBoardException;
 import it.poliba.openurna.core.election.Election;
 import jakarta.servlet.http.HttpServletResponse;
@@ -32,9 +35,11 @@ public class PanelController {
     private static final Logger LOG = LoggerFactory.getLogger(PanelController.class);
 
     private final ElectionPanelService service;
+    private final TallyService tally;
 
-    public PanelController(ElectionPanelService service) {
+    public PanelController(ElectionPanelService service, TallyService tally) {
         this.service = service;
+        this.tally = tally;
     }
 
     @GetMapping("/")
@@ -46,11 +51,33 @@ public class PanelController {
         if (election.config() != null) {
             model.addAttribute("election", ElectionForm.from(election.config()));
             model.addAttribute("optionCount", election.config().options().size());
-            if (!published) {
-                addKeyGeneration(election.config().electionId(), model, response);
+            try {
+                addPhaseDetails(election, published, model, response);
+            } catch (TallyException e) {
+                model.addAttribute("problem", e.getMessage());
             }
         }
         return "panel";
+    }
+
+    /** What the commission has to know in the current phase. */
+    private void addPhaseDetails(Election election, boolean published, Model model, HttpServletResponse response) {
+        String electionId = election.config().electionId();
+        switch (election.phase()) {
+            case CONFIGURING -> {
+                if (!published) {
+                    addKeyGeneration(electionId, model, response);
+                }
+            }
+            case OPEN -> {
+            }
+            case CLOSED -> addSealConfirmations(electionId, model, response);
+            case TALLYING -> addDecryptions(electionId, model, response);
+            case PUBLISHED -> service.result(electionId).ifPresent(result -> {
+                model.addAttribute("results", ResultRow.of(election.config(), result));
+                model.addAttribute("blankVotes", result.blankVotes());
+            });
+        }
     }
 
     /** While the nodes are working the browser reloads the page by itself. */
@@ -61,6 +88,31 @@ public class PanelController {
         model.addAttribute("keyReady", KeyGenerationService.isReady(nodes));
         if (KeyGenerationService.isRunning(nodes)) {
             response.setHeader("Refresh", "3");
+        }
+    }
+
+    private void addSealConfirmations(String electionId, Model model, HttpServletResponse response) {
+        boolean canStart = false;
+        List<NodeStatus<SealStatus>> nodes = tally.sealStatus(electionId).orElse(null);
+        if (nodes != null) {
+            model.addAttribute("nodes", nodes);
+            canStart = tally.confirmations(electionId, nodes).allowTally();
+        }
+        model.addAttribute("canStartTally", canStart);
+        reloadUnless(canStart, response);
+    }
+
+    private void addDecryptions(String electionId, Model model, HttpServletResponse response) {
+        boolean canCount = tally.canCount(electionId);
+        model.addAttribute("nodes", tally.decryptionStatus(electionId));
+        model.addAttribute("canCount", canCount);
+        reloadUnless(canCount, response);
+    }
+
+    /** The page waits for others: it is reloaded until the button appears. */
+    private static void reloadUnless(boolean ready, HttpServletResponse response) {
+        if (!ready) {
+            response.setHeader("Refresh", "5");
         }
     }
 
@@ -134,6 +186,18 @@ public class PanelController {
         return "redirect:/";
     }
 
+    @PostMapping("/tally")
+    String startTally() {
+        service.startTally();
+        return "redirect:/";
+    }
+
+    @PostMapping("/results")
+    String publishResults() {
+        service.publishResults();
+        return "redirect:/";
+    }
+
     /** The board is down: every page depends on it, so there is nowhere to go back to. */
     @ExceptionHandler(BulletinBoardException.class)
     Object boardFailed(BulletinBoardException e, RedirectAttributes attributes) {
@@ -154,8 +218,8 @@ public class PanelController {
         return "redirect:/";
     }
 
-    @ExceptionHandler(NodeException.class)
-    String nodeFailed(NodeException e, RedirectAttributes attributes) {
+    @ExceptionHandler({NodeException.class, TallyException.class})
+    String nodesFailed(RuntimeException e, RedirectAttributes attributes) {
         LOG.warn(e.getMessage(), e.getCause());
         attributes.addFlashAttribute("problem", e.getMessage());
         return "redirect:/";

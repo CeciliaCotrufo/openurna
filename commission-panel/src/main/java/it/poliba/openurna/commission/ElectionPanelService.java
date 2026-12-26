@@ -3,11 +3,14 @@ package it.poliba.openurna.commission;
 import it.poliba.openurna.commission.nodes.DkgStatus;
 import it.poliba.openurna.commission.nodes.KeyGenerationService;
 import it.poliba.openurna.commission.nodes.NodeStatus;
+import it.poliba.openurna.commission.tally.TallyService;
 import it.poliba.openurna.core.election.Election;
 import it.poliba.openurna.core.election.ElectionConfig;
+import it.poliba.openurna.core.tally.ElectionResult;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
@@ -19,13 +22,15 @@ public class ElectionPanelService {
 
     private final ElectionBoard board;
     private final KeyGenerationService keyGeneration;
+    private final TallyService tally;
 
     /** Configuration being prepared: it can change until it is published. */
     private Election draft = new Election();
 
-    public ElectionPanelService(ElectionBoard board, KeyGenerationService keyGeneration) {
+    public ElectionPanelService(ElectionBoard board, KeyGenerationService keyGeneration, TallyService tally) {
         this.board = board;
         this.keyGeneration = keyGeneration;
+        this.tally = tally;
     }
 
     /** Returns the published election or, before the publication, the draft. */
@@ -73,11 +78,32 @@ public class ElectionPanelService {
         changePhase(Election::close);
     }
 
+    /** Starts the tally if enough scrutineers see the same sealed board (RF11). */
+    public synchronized void startTally() {
+        changePhase(election -> election.startTally(tally.confirmations(election.config().electionId())));
+    }
+
+    /**
+     * Counts the votes and publishes the result (RF12). If something fails the phase does not
+     * change and the operation can be repeated.
+     */
+    public synchronized void publishResults() {
+        changePhase(election -> {
+            election.publishResults();
+            String electionId = election.config().electionId();
+            board.publishResult(electionId, tally.count(electionId));
+        });
+    }
+
     private void changePhase(Consumer<Election> transition) {
         Election election = board.current()
                 .orElseThrow(() -> new IllegalStateException("The configuration is not published yet"));
         transition.accept(election);
         board.publishPhaseChange(election.config().electionId(), election.phase());
+    }
+
+    public Optional<ElectionResult> result(String electionId) {
+        return board.result(electionId);
     }
 
     private ElectionConfig preparedConfig() {
