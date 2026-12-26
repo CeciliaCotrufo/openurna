@@ -4,37 +4,52 @@ import it.poliba.openurna.core.crypto.EcdsaSigner;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.spec.ECGenParameterSpec;
 import java.time.Clock;
+import java.util.Base64;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class EntryFactoryTest {
 
-    private static KeyPair keys;
+    private static final String SENDER = "ballot-box";
+
+    private static KeyPair board;
+    private static KeyPair sender;
+    private static SenderKeys senders;
 
     @BeforeAll
     static void generateKeys() throws Exception {
+        board = newKeyPair();
+        sender = newKeyPair();
+        senders = name -> SENDER.equals(name) ? sender.getPublic() : null;
+    }
+
+    private static KeyPair newKeyPair() throws Exception {
         KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
         generator.initialize(new ECGenParameterSpec("secp256r1"));
-        keys = generator.generateKeyPair();
+        return generator.generateKeyPair();
     }
 
-    private static EntryFactory factory(EntryType type) {
-        return EntryFactory.forType(type, new EcdsaSigner(keys.getPrivate()), Clock.systemUTC());
+    /** Creates an entry of one type with a sender signature made for another (or the same) type. */
+    private static PayloadEntry create(EntryType type, EntryType signedType, String json, BulletinEntry last) {
+        byte[] senderSignature = new EcdsaSigner(sender.getPrivate())
+                .sign(PayloadEntry.senderBytes(signedType, json.getBytes(StandardCharsets.UTF_8)));
+        return (PayloadEntry) EntryFactory.forType(type, new EcdsaSigner(board.getPrivate()), Clock.systemUTC())
+                .create(json, SENDER, Base64.getEncoder().encodeToString(senderSignature), last);
     }
 
-    private static BulletinEntry reread(BulletinEntry e) {
-        return EntryReader.read(e.type(), e.sequence(), e.previousHash(), e.timestamp(),
-                ((PayloadEntry) e).payloadJson(), e.hash(), e.signature(), keys.getPublic());
+    private static PayloadEntry create(EntryType type, String json, BulletinEntry last) {
+        return create(type, type, json, last);
     }
 
     @Test
     void entriesAreChained() {
-        BulletinEntry first = factory(EntryType.CONFIG).create("{\"electionId\":\"e1\"}", null);
-        BulletinEntry second = factory(EntryType.PHASE_CHANGE).create("{\"phase\":\"OPEN\"}", first);
+        BulletinEntry first = create(EntryType.CONFIG, "{\"electionId\":\"e1\"}", null);
+        BulletinEntry second = create(EntryType.PHASE_CHANGE, "{\"phase\":\"OPEN\"}", first);
         assertEquals(0, first.sequence());
         assertEquals(BulletinEntry.GENESIS_HASH, first.previousHash());
         assertEquals(1, second.sequence());
@@ -44,25 +59,35 @@ class EntryFactoryTest {
 
     @Test
     void readerAcceptsAnUnchangedEntry() {
-        BulletinEntry entry = factory(EntryType.VOTE).create("{\"ballot\":{}}", null);
-        assertEquals(entry.hash(), reread(entry).hash());
+        PayloadEntry entry = create(EntryType.VOTE, "{\"ballot\":{}}", null);
+        assertEquals(entry.hash(), EntryReader.read(entry.toRecord(), board.getPublic(), senders).hash());
     }
 
     @Test
     void readerRejectsAChangedPayload() {
-        BulletinEntry e = factory(EntryType.VOTE).create("{\"ballot\":{}}", null);
-        assertThrows(IllegalStateException.class, () -> EntryReader.read(e.type(), e.sequence(),
-                e.previousHash(), e.timestamp(), "{\"ballot\":{\"x\":1}}", e.hash(), e.signature(), keys.getPublic()));
+        EntryRecord r = create(EntryType.VOTE, "{\"ballot\":{}}", null).toRecord();
+        EntryRecord changed = new EntryRecord(r.type(), r.sequence(), r.previousHash(), r.timestamp(),
+                "{\"ballot\":{\"x\":1}}", r.sender(), r.senderSignature(), r.hash(), r.signature());
+        assertThrows(IllegalStateException.class, () -> EntryReader.read(changed, board.getPublic(), senders));
     }
 
     @Test
-    void readerRejectsAWrongSignature() throws Exception {
-        BulletinEntry e = factory(EntryType.SEAL).create("{\"voteCount\":3}", null);
-        KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
-        generator.initialize(new ECGenParameterSpec("secp256r1"));
-        KeyPair other = generator.generateKeyPair();
-        assertThrows(IllegalStateException.class, () -> EntryReader.read(e.type(), e.sequence(),
-                e.previousHash(), e.timestamp(), ((PayloadEntry) e).payloadJson(), e.hash(), e.signature(),
-                other.getPublic()));
+    void readerRejectsAWrongBoardSignature() throws Exception {
+        EntryRecord record = create(EntryType.SEAL, "{\"voteCount\":3}", null).toRecord();
+        KeyPair other = newKeyPair();
+        assertThrows(IllegalStateException.class, () -> EntryReader.read(record, other.getPublic(), senders));
+    }
+
+    @Test
+    void readerRejectsAnUnknownSender() {
+        EntryRecord record = create(EntryType.VOTE, "{\"ballot\":{}}", null).toRecord();
+        assertThrows(IllegalStateException.class,
+                () -> EntryReader.read(record, board.getPublic(), name -> null));
+    }
+
+    @Test
+    void readerRejectsASignatureMadeForAnotherType() {
+        EntryRecord record = create(EntryType.RESULT, EntryType.SEAL, "{\"voteCount\":3}", null).toRecord();
+        assertThrows(IllegalStateException.class, () -> EntryReader.read(record, board.getPublic(), senders));
     }
 }

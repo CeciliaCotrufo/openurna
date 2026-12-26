@@ -25,8 +25,8 @@ public abstract class EntryFactory {
     }
 
     /** Builds the next entry after {@code last} (null for the first entry of the board). */
-    public final BulletinEntry create(String payloadJson, BulletinEntry last) {
-        BulletinEntry entry = newEntry(payloadJson.getBytes(StandardCharsets.UTF_8));
+    public final BulletinEntry create(String payloadJson, String sender, String senderSignature, BulletinEntry last) {
+        BulletinEntry entry = newEntry(payloadJson.getBytes(StandardCharsets.UTF_8), sender, senderSignature);
         long sequence;
         String previousHash;
         if (last == null) {
@@ -43,14 +43,14 @@ public abstract class EntryFactory {
     }
 
     /** Factory method: the concrete entry for this factory's type. */
-    protected abstract BulletinEntry newEntry(byte[] payload);
+    protected abstract BulletinEntry newEntry(byte[] payload, String sender, String senderSignature);
 
     /** Returns the concrete factory for a type. */
     public static EntryFactory forType(EntryType type, Signer signer, Clock clock) {
         return new EntryFactory(signer, clock) {
             @Override
-            protected BulletinEntry newEntry(byte[] payload) {
-                return PayloadEntry.of(type, payload);
+            protected BulletinEntry newEntry(byte[] payload, String sender, String senderSignature) {
+                return PayloadEntry.of(type, payload, sender, senderSignature);
             }
         };
     }
