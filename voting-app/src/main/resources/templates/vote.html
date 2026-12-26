@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Only our own scripts can run, and they can only contact the servers listed here -->
+    <meta http-equiv="Content-Security-Policy"
+          th:content="|default-src 'self'; connect-src ${identityServer}; base-uri 'none'; form-action 'none'|">
+    <title>Voto - OpenUrna</title>
+    <link rel="stylesheet" th:href="@{/app.css}">
+    <script type="module" th:src="@{/js/vote.js}"></script>
+</head>
+<body>
+<header>OpenUrna</header>
+<main th:data-election-id="${electionId}" th:data-identity-server="${identityServer}">
+    <h1 id="title">Voto</h1>
+    <p id="problem" class="problem" role="alert" hidden></p>
+
+    <section id="login" hidden>
+        <h2 tabindex="-1">Accedi</h2>
+        <p>Usa le credenziali d'ateneo. Servono solo a controllare che tu abbia diritto di voto.</p>
+        <a class="button" th:href="@{{server}/voting-app(server=${identityServer})}">Accedi e vota</a>
+    </section>
+
+    <section id="not-eligible" hidden>
+        <h2 tabindex="-1">Non puoi votare in questa elezione</h2>
+        <p>Dai dati dell'ateneo non risulti tra gli aventi diritto. Se pensi che sia un errore, contatta la
+            commissione elettorale.</p>
+    </section>
+
+    <section id="request" hidden>
+        <h2 tabindex="-1">Richiedi la scheda</h2>
+        <p>Riceverai una scheda anonima: il server che controlla la tua identità non può collegarla a te.</p>
+        <p>Ne puoi avere una sola, e resta in questo browser finché non voti. Usa un dispositivo tuo e non una
+            finestra in incognito.</p>
+        <button type="button">Richiedi la scheda</button>
+    </section>
+
+    <section id="already-issued" hidden>
+        <h2 tabindex="-1">Hai già ricevuto la scheda</h2>
+        <p>Se non hai ancora votato, torna al browser in cui l'hai richiesta.</p>
+    </section>
+
+    <section id="ballot" hidden>
+        <h2 tabindex="-1">Scegli</h2>
+        <form autocomplete="off">
+            <div id="options"></div>
+            <button>Continua</button>
+        </form>
+    </section>
+
+    <section id="review" hidden>
+        <h2 tabindex="-1">Controlla e invia</h2>
+        <p>Hai scelto: <strong id="choice"></strong></p>
+        <p>Dopo l'invio non puoi cambiare il voto.</p>
+        <button type="button" id="send">Invia il voto</button>
+        <button type="button" id="change" class="secondary">Cambia scelta</button>
+    </section>
+
+    <section id="receipt" hidden>
+        <h2 tabindex="-1">Voto registrato</h2>
+        <p>Conserva questa ricevuta: ti serve per ritrovare il tuo voto sulla bacheca. Non rivela la scelta.</p>
+        <p><code id="receipt-hash"></code></p>
+    </section>
+
+    <noscript>Per votare devi attivare JavaScript: il voto viene cifrato nel tuo browser.</noscript>
+</main>
+</body>
+</html>
