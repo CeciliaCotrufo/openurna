@@ -6,7 +6,7 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
-import org.bouncycastle.crypto.engines.RSAEngine;
+import org.bouncycastle.crypto.engines.RSABlindedEngine;
 import org.bouncycastle.crypto.params.RSAKeyParameters;
 import org.bouncycastle.crypto.params.RSAPrivateCrtKeyParameters;
 import org.bouncycastle.crypto.util.PrivateKeyFactory;
@@ -80,7 +80,7 @@ public final class BlindSigner {
     }
 
     private static byte[] applyKey(RSAKeyParameters key, byte[] input) {
-        RSAEngine engine = new RSAEngine();
+        RSABlindedEngine engine = new RSABlindedEngine();
         engine.init(true, key);
         return engine.processBlock(input, 0, input.length);
     }

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Configurazione')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+    <h1>Configurazione dell'elezione</h1>
+    <p class="problem" role="alert" th:if="${problem}" th:text="${problem}"></p>
+
+    <form th:action="@{/configuration}" method="post">
+        <label>Titolo
+            <input name="title" th:value="${form.title()}" required placeholder="Consiglio di Dipartimento DEI">
+        </label>
+        <label>Identificativo <small>lettere senza accento, numeri, - e _</small>
+            <input name="electionId" th:value="${form.electionId()}" required maxlength="64"
+                   pattern="[A-Za-z0-9_\-]+" placeholder="demo-2026">
+        </label>
+        <label>Dipartimenti che votano <small>separati da virgole</small>
+            <input name="departments" th:value="${form.departments()}" required placeholder="DEI">
+        </label>
+        <label>Seggi
+            <input name="seats" type="number" min="1" th:value="${form.seats()}" required>
+        </label>
+        <label>Apertura prevista
+            <input name="opensAt" type="datetime-local" required
+                   th:value="${form.opensAt() == null} ? '' : ${#temporals.format(form.opensAt(), 'yyyy-MM-dd''T''HH:mm')}">
+        </label>
+        <label>Chiusura prevista
+            <input name="closesAt" type="datetime-local" required
+                   th:value="${form.closesAt() == null} ? '' : ${#temporals.format(form.closesAt(), 'yyyy-MM-dd''T''HH:mm')}">
+        </label>
+        <label>Regola di conteggio
+            <select name="countingRule">
+                <option th:each="rule : ${ {'LIST_WITH_PREFERENCE', 'PROPORTIONAL_DHONDT', 'LIST_PLURALITY'} }"
+                        th:value="${rule}" th:text="#{${'rule.' + rule}}"
+                        th:selected="${rule == form.countingRule()}"></option>
+            </select>
+        </label>
+
+        <h2>Liste</h2>
+        <p>L'ordine delle liste e dei candidati è quello della scheda e decide i pareggi.
+            Le liste senza nome vengono ignorate.</p>
+        <fieldset th:each="list, row : ${form.lists()}">
+            <legend th:text="'Lista ' + ${row.count}"></legend>
+            <label>Nome
+                <input th:name="|lists[${row.index}].name|" th:value="${list.name()}">
+            </label>
+            <label>Candidati <small>uno per riga</small>
+                <textarea rows="4" th:name="|lists[${row.index}].candidates|" th:text="${list.candidates()}"></textarea>
+            </label>
+        </fieldset>
+        <button>Salva</button>
+        <button class="secondary" name="addList" formnovalidate>Aggiungi una lista</button>
+    </form>
+</main>
+</body>
+</html>

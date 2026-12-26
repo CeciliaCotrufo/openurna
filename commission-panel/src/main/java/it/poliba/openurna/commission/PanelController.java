@@ -1,0 +1,107 @@
+package it.poliba.openurna.commission;
+
+import it.poliba.openurna.core.election.Election;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+/**
+ * Pages of the commission panel (Controller role of MVC).
+ */
+@Controller
+public class PanelController {
+
+    private final ElectionPanelService service;
+
+    public PanelController(ElectionPanelService service) {
+        this.service = service;
+    }
+
+    @GetMapping("/")
+    String panel(Model model) {
+        Election election = service.current();
+        model.addAttribute("phase", election.phase().name());
+        model.addAttribute("published", service.isPublished());
+        if (election.config() != null) {
+            model.addAttribute("election", ElectionForm.from(election.config()));
+            model.addAttribute("optionCount", election.config().options().size());
+        }
+        return "panel";
+    }
+
+    @GetMapping("/configuration")
+    String configuration(Model model) {
+        if (service.isPublished()) {
+            return "redirect:/";
+        }
+        Election election = service.current();
+        model.addAttribute("form",
+                election.config() == null ? ElectionForm.empty() : ElectionForm.from(election.config()));
+        return "configuration";
+    }
+
+    /** The "add a list" button: shows the same page with one more list. */
+    @PostMapping(path = "/configuration", params = "addList")
+    String addList(@ModelAttribute("form") ElectionForm form, BindingResult binding, Model model) {
+        if (binding.hasErrors()) {
+            return unreadable(model);
+        }
+        model.addAttribute("form", form.withAnotherList());
+        return "configuration";
+    }
+
+    @PostMapping("/configuration")
+    String configure(@ModelAttribute("form") ElectionForm form, BindingResult binding, Model model) {
+        if (binding.hasErrors()) {
+            return unreadable(model);
+        }
+        String problem = form.problem().orElse(null);
+        if (problem == null) {
+            try {
+                service.configure(form.toConfig());
+                return "redirect:/";
+            } catch (IllegalArgumentException e) {
+                problem = "Configurazione non valida: " + e.getMessage();
+            }
+        }
+        model.addAttribute("problem", problem);
+        return "configuration";
+    }
+
+    /** With a number or a date that cannot be read Spring does not create the form at all. */
+    private static String unreadable(Model model) {
+        model.addAttribute("form", ElectionForm.empty());
+        model.addAttribute("problem", "Un numero o una data non è valido: compila di nuovo la pagina.");
+        return "configuration";
+    }
+
+    @PostMapping("/configuration/publish")
+    String publishConfig() {
+        service.publishConfig();
+        return "redirect:/";
+    }
+
+    @PostMapping("/open")
+    String open() {
+        service.open();
+        return "redirect:/";
+    }
+
+    @PostMapping("/close")
+    String close() {
+        service.close();
+        return "redirect:/";
+    }
+
+    /** For example a page left open while another member changed the phase. */
+    @ExceptionHandler(IllegalStateException.class)
+    String notAllowed(RedirectAttributes attributes) {
+        attributes.addFlashAttribute("problem", "Operazione non consentita nella fase attuale.");
+        return "redirect:/";
+    }
+}
