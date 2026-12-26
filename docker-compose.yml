@@ -165,13 +165,15 @@ services:
       POSTGRES_DB: bulletin
       POSTGRES_USER: bulletin
       POSTGRES_PASSWORD: ${BULLETIN_DB_PASSWORD}
+      BULLETIN_APP_PASSWORD: ${BULLETIN_APP_PASSWORD}
     volumes:
       - bulletin-db-data:/var/lib/postgresql
+      - ./bulletin-board/db:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U bulletin -d bulletin"]
+      test: [ "CMD-SHELL", "pg_isready -h 127.0.0.1 -U bulletin -d bulletin" ]
       interval: 5s
       retries: 10
-    networks: [board-net]
+    networks: [ board-net ]
 
   bulletin-board:
     build:
@@ -182,8 +184,9 @@ services:
     environment:
       SERVER_PORT: 8083
       SPRING_DATASOURCE_URL: jdbc:postgresql://bulletin-db:5432/bulletin
-      SPRING_DATASOURCE_USERNAME: bulletin
-      SPRING_DATASOURCE_PASSWORD: ${BULLETIN_DB_PASSWORD}
+      SPRING_DATASOURCE_USERNAME: bulletin_app
+      SPRING_DATASOURCE_PASSWORD: ${BULLETIN_APP_PASSWORD}
+      BOARD_INSECURE: ${BOARD_INSECURE:-false}
     ports:
       - "8083:8083"
     volumes:
