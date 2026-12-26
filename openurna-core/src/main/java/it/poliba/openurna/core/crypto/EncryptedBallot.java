@@ -17,9 +17,6 @@ import java.util.Objects;
  */
 public record EncryptedBallot(String electionId, List<EncryptedSelection> selections, SumProof sumProof) {
 
-    /** Option id of the blank ballot, needed because exactly one option must be chosen. */
-    public static final String BLANK_OPTION = "BLANK";
-
     public EncryptedBallot {
         Objects.requireNonNull(electionId, "electionId");
         Objects.requireNonNull(selections, "selections");

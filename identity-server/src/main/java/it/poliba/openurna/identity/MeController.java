@@ -9,10 +9,9 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Development endpoints that show the attributes of the logged-in student and
  * the result of the eligibility check, used to try the login by hand.
- * Not available outside the {@code dev} profile.
  */
 @RestController
-@Profile("dev")
+@Profile({"dev", "idem"})
 public class MeController {
 
     private final IdentityProvider identityProvider;
