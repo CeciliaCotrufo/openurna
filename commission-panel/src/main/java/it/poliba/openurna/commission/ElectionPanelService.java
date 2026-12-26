@@ -1,9 +1,13 @@
 package it.poliba.openurna.commission;
 
+import it.poliba.openurna.commission.nodes.DkgStatus;
+import it.poliba.openurna.commission.nodes.KeyGenerationService;
+import it.poliba.openurna.commission.nodes.NodeStatus;
 import it.poliba.openurna.core.election.Election;
 import it.poliba.openurna.core.election.ElectionConfig;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -14,12 +18,14 @@ import java.util.function.Consumer;
 public class ElectionPanelService {
 
     private final ElectionBoard board;
+    private final KeyGenerationService keyGeneration;
 
     /** Configuration being prepared: it can change until it is published. */
     private Election draft = new Election();
 
-    public ElectionPanelService(ElectionBoard board) {
+    public ElectionPanelService(ElectionBoard board, KeyGenerationService keyGeneration) {
         this.board = board;
+        this.keyGeneration = keyGeneration;
     }
 
     /** Returns the published election or, before the publication, the draft. */
@@ -37,13 +43,25 @@ public class ElectionPanelService {
         draft.configure(config);
     }
 
-    /** Writes the configuration on the board, where nobody can modify it. */
+    /** Asks the scrutineer nodes to create the key of the election being prepared (RF2). */
+    public synchronized void startKeyGeneration() {
+        requireNotPublished();
+        keyGeneration.start(preparedConfig().electionId());
+    }
+
+    /** Status of the scrutineer nodes for the election being prepared. */
+    public List<NodeStatus<DkgStatus>> keyGenerationStatus(String electionId) {
+        return keyGeneration.status(electionId);
+    }
+
+    /**
+     * Writes the configuration on the board, where nobody can modify it. Without the keys of
+     * all the nodes nothing is written.
+     */
     public synchronized void publishConfig() {
         requireNotPublished();
-        if (draft.config() == null) {
-            throw new IllegalStateException("The election has no configuration yet");
-        }
-        board.publishConfig(draft.config());
+        ElectionConfig config = preparedConfig();
+        board.publishConfig(config, keyGeneration.keys(config.electionId()));
         draft = new Election();
     }
 
@@ -60,6 +78,13 @@ public class ElectionPanelService {
                 .orElseThrow(() -> new IllegalStateException("The configuration is not published yet"));
         transition.accept(election);
         board.publishPhaseChange(election.config().electionId(), election.phase());
+    }
+
+    private ElectionConfig preparedConfig() {
+        if (draft.config() == null) {
+            throw new IllegalStateException("The election has no configuration yet");
+        }
+        return draft.config();
     }
 
     private void requireNotPublished() {

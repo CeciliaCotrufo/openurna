@@ -1,5 +1,6 @@
 package it.poliba.openurna.commission;
 
+import it.poliba.openurna.core.bulletin.payload.ElectionKeys;
 import it.poliba.openurna.core.election.Election;
 import it.poliba.openurna.core.election.ElectionConfig;
 import it.poliba.openurna.core.election.ElectionPhase;
@@ -22,7 +23,7 @@ public class InMemoryElectionBoard implements ElectionBoard {
     }
 
     @Override
-    public synchronized void publishConfig(ElectionConfig config) {
+    public synchronized void publishConfig(ElectionConfig config, ElectionKeys keys) {
         this.config = config;
         this.phase = ElectionPhase.CONFIGURING;
     }

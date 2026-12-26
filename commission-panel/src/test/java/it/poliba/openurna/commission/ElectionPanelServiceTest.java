@@ -1,5 +1,7 @@
 package it.poliba.openurna.commission;
 
+import it.poliba.openurna.commission.nodes.KeyGenerationService;
+import it.poliba.openurna.commission.nodes.NodeException;
 import it.poliba.openurna.core.election.ElectionConfig;
 import it.poliba.openurna.core.election.ElectionPhase;
 import it.poliba.openurna.core.election.ElectoralList;
@@ -13,11 +15,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class ElectionPanelServiceTest {
 
     private final InMemoryElectionBoard board = new InMemoryElectionBoard();
-    private final ElectionPanelService service = new ElectionPanelService(board);
+    private final KeyGenerationService keyGeneration = mock(KeyGenerationService.class);
+    private final ElectionPanelService service = new ElectionPanelService(board, keyGeneration);
 
     private static ElectionConfig config(String title) {
         return new ElectionConfig("demo-2026", title, List.of("DEI"),
@@ -42,6 +48,29 @@ class ElectionPanelServiceTest {
 
         assertThrows(IllegalStateException.class, () -> service.configure(config("Seconda")));
         assertThrows(IllegalStateException.class, service::publishConfig);
+        assertEquals("Prima", service.current().config().title());
+    }
+
+    @Test
+    void keyIsCreatedOnlyForAnElectionBeingPrepared() {
+        assertThrows(IllegalStateException.class, service::startKeyGeneration);
+
+        service.configure(config("Prima"));
+        service.startKeyGeneration();
+        verify(keyGeneration).start("demo-2026");
+
+        service.publishConfig();
+        assertThrows(IllegalStateException.class, service::startKeyGeneration);
+    }
+
+    @Test
+    void withoutTheKeyNothingIsPublished() {
+        service.configure(config("Prima"));
+        when(keyGeneration.keys("demo-2026")).thenThrow(new NodeException("Chiavi diverse"));
+
+        assertThrows(NodeException.class, service::publishConfig);
+
+        assertTrue(board.current().isEmpty());
         assertEquals("Prima", service.current().config().title());
     }
 

@@ -1,7 +1,12 @@
 package it.poliba.openurna.commission;
 
+import it.poliba.openurna.commission.nodes.DkgStatus;
+import it.poliba.openurna.commission.nodes.KeyGenerationService;
+import it.poliba.openurna.commission.nodes.NodeException;
+import it.poliba.openurna.commission.nodes.NodeStatus;
 import it.poliba.openurna.core.bulletin.client.BulletinBoardException;
 import it.poliba.openurna.core.election.Election;
+import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -15,6 +20,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
 
 /**
  * Pages of the commission panel (Controller role of MVC).
@@ -31,15 +38,30 @@ public class PanelController {
     }
 
     @GetMapping("/")
-    String panel(Model model) {
+    String panel(Model model, HttpServletResponse response) {
         Election election = service.current();
+        boolean published = service.isPublished();
         model.addAttribute("phase", election.phase().name());
-        model.addAttribute("published", service.isPublished());
+        model.addAttribute("published", published);
         if (election.config() != null) {
             model.addAttribute("election", ElectionForm.from(election.config()));
             model.addAttribute("optionCount", election.config().options().size());
+            if (!published) {
+                addKeyGeneration(election.config().electionId(), model, response);
+            }
         }
         return "panel";
+    }
+
+    /** While the nodes are working the browser reloads the page by itself. */
+    private void addKeyGeneration(String electionId, Model model, HttpServletResponse response) {
+        List<NodeStatus<DkgStatus>> nodes = service.keyGenerationStatus(electionId);
+        model.addAttribute("nodes", nodes);
+        model.addAttribute("canCreateKey", KeyGenerationService.canStart(nodes));
+        model.addAttribute("keyReady", KeyGenerationService.isReady(nodes));
+        if (KeyGenerationService.isRunning(nodes)) {
+            response.setHeader("Refresh", "3");
+        }
     }
 
     @GetMapping("/configuration")
@@ -88,6 +110,12 @@ public class PanelController {
         return "configuration";
     }
 
+    @PostMapping("/key")
+    String createKey() {
+        service.startKeyGeneration();
+        return "redirect:/";
+    }
+
     @PostMapping("/configuration/publish")
     String publishConfig() {
         service.publishConfig();
@@ -123,6 +151,13 @@ public class PanelController {
         LOG.warn("Token key not available: {}", e.getMessage());
         attributes.addFlashAttribute("problem", "Il server identità non ha dato la chiave dei gettoni. "
                 + "Controlla l'identificativo dell'elezione e riprova.");
+        return "redirect:/";
+    }
+
+    @ExceptionHandler(NodeException.class)
+    String nodeFailed(NodeException e, RedirectAttributes attributes) {
+        LOG.warn(e.getMessage(), e.getCause());
+        attributes.addFlashAttribute("problem", e.getMessage());
         return "redirect:/";
     }
 

@@ -3,6 +3,7 @@ package it.poliba.openurna.commission;
 import it.poliba.openurna.core.bulletin.EntryType;
 import it.poliba.openurna.core.bulletin.client.BulletinBoard;
 import it.poliba.openurna.core.bulletin.payload.ConfigPayload;
+import it.poliba.openurna.core.bulletin.payload.ElectionKeys;
 import it.poliba.openurna.core.bulletin.payload.PhaseChangePayload;
 import it.poliba.openurna.core.election.Election;
 import it.poliba.openurna.core.election.ElectionConfig;
@@ -31,10 +32,10 @@ public class BulletinElectionBoard implements ElectionBoard {
                 .map(published -> Election.restore(published.config().election(), published.phase()));
     }
 
-    /** The election key is still missing: it needs the distributed key generation. */
     @Override
-    public void publishConfig(ElectionConfig config) {
-        board.publish(EntryType.CONFIG, new ConfigPayload(config, tokenKeys.tokenKey(config.electionId()), null));
+    public void publishConfig(ElectionConfig config, ElectionKeys keys) {
+        board.publish(EntryType.CONFIG,
+                ConfigPayload.complete(config, tokenKeys.tokenKey(config.electionId()), keys));
     }
 
     @Override
