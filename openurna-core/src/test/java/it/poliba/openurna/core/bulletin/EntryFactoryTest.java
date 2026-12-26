@@ -72,6 +72,16 @@ class EntryFactoryTest {
     }
 
     @Test
+    void onlyTheHashIsCheckedWithoutSignatures() {
+        EntryRecord r = create(EntryType.VOTE, "{\"ballot\":{}}", null).toRecord();
+        EntryRecord changed = new EntryRecord(r.type(), r.sequence(), r.previousHash(), r.timestamp(),
+                "{\"ballot\":{\"x\":1}}", r.sender(), r.senderSignature(), r.hash(), r.signature());
+
+        assertEquals(r.hash(), EntryReader.readWithoutSignatures(r).hash());
+        assertThrows(IllegalStateException.class, () -> EntryReader.readWithoutSignatures(changed));
+    }
+
+    @Test
     void readerRejectsAWrongBoardSignature() throws Exception {
         EntryRecord record = create(EntryType.SEAL, "{\"voteCount\":3}", null).toRecord();
         KeyPair other = newKeyPair();

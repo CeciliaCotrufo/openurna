@@ -1,0 +1,127 @@
+package it.poliba.openurna.verifier;
+
+import com.sun.net.httpserver.HttpServer;
+import it.poliba.openurna.core.bulletin.EntryRecord;
+import it.poliba.openurna.core.bulletin.payload.BulletinJson;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The whole program against a server that answers like the board, in pages of three entries. */
+class VerifierApplicationTest {
+
+    private static final int PAGE_SIZE = 3;
+
+    @TempDir
+    Path folder;
+
+    private List<EntryRecord> records;
+    private HttpServer server;
+
+    @BeforeEach
+    void start() throws Exception {
+        SampleElection sample = new SampleElection().complete();
+        sample.certificatesIn(folder);
+        records = sample.records();
+        server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        server.createContext("/entries", exchange -> {
+            try (exchange) {
+                int from = Integer.parseInt(exchange.getRequestURI().getQuery().replaceAll("^from=(\\d+)&.*", "$1"));
+                byte[] page = BulletinJson.write(records.stream().skip(from).limit(PAGE_SIZE)
+                        .map(VerifierApplicationTest::toJson).toList());
+                exchange.sendResponseHeaders(200, page.length);
+                exchange.getResponseBody().write(page);
+            }
+        });
+        server.start();
+    }
+
+    @AfterEach
+    void stop() {
+        server.stop(0);
+    }
+
+    private static Map<String, Object> toJson(EntryRecord record) {
+        Map<String, Object> json = new LinkedHashMap<>();
+        json.put("type", record.type());
+        json.put("sequence", record.sequence());
+        json.put("previousHash", record.previousHash());
+        json.put("timestamp", record.timestamp());
+        json.put("payload", record.payloadJson().getBytes(StandardCharsets.UTF_8));
+        json.put("sender", record.sender());
+        json.put("senderSignature", record.senderSignature());
+        json.put("hash", record.hash());
+        json.put("signature", record.signature());
+        return json;
+    }
+
+    private String address() {
+        return "http://localhost:" + server.getAddress().getPort();
+    }
+
+    /** What the program prints, with its exit code. */
+    private String run(String... args) {
+        PrintStream original = System.out;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
+        try {
+            int code = VerifierApplication.run(args);
+            return output.toString(StandardCharsets.UTF_8) + "exit " + code;
+        } finally {
+            System.setOut(original);
+        }
+    }
+
+    @Test
+    void signaturesAreCheckedWithTheCertificates() {
+        String report = run(address(), folder.toString());
+
+        assertTrue(report.endsWith("exit 3"), report);
+        assertFalse(report.contains("Firme delle voci"), report);
+        assertFalse(report.contains("ATTENZIONE"), report);
+    }
+
+    @Test
+    void insecureOptionIsWrittenInTheReport() {
+        String report = run("--insecure", address());
+
+        assertTrue(report.contains("[NON ESEGUITO] Firme delle voci"), report);
+        assertTrue(report.contains("LE FIRME NON SONO STATE CONTROLLATE"), report);
+        assertTrue(report.endsWith("exit 3"), report);
+    }
+
+    @Test
+    void exitCodeTellsTheOutcome() {
+        records.remove(4);
+        assertTrue(run("--insecure", address()).endsWith("exit 1"));
+
+        records.clear();
+        assertTrue(run("--insecure", address()).endsWith("exit 2"));
+
+        server.stop(0);
+        assertTrue(run("--insecure", address()).endsWith("exit 2"));
+    }
+
+    @Test
+    void withoutCertificatesTheOptionIsRequired() {
+        assertEquals("exit 2", run());
+        assertEquals("exit 2", run(address()));
+        assertEquals("exit 2", run("--insecure"));
+        assertTrue(run(address(), folder.resolve("missing").toString()).endsWith("exit 2"));
+        assertEquals("exit 2", run("--insecure", "non un indirizzo"));
+    }
+}
