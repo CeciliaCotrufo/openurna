@@ -1,6 +1,10 @@
 package it.poliba.openurna.commission;
 
+import it.poliba.openurna.core.bulletin.client.BulletinBoardException;
 import it.poliba.openurna.core.election.Election;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -8,6 +12,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
@@ -15,6 +21,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  */
 @Controller
 public class PanelController {
+
+    private static final Logger LOG = LoggerFactory.getLogger(PanelController.class);
 
     private final ElectionPanelService service;
 
@@ -95,6 +103,26 @@ public class PanelController {
     @PostMapping("/close")
     String close() {
         service.close();
+        return "redirect:/";
+    }
+
+    /** The board is down: every page depends on it, so there is nowhere to go back to. */
+    @ExceptionHandler(BulletinBoardException.class)
+    Object boardFailed(BulletinBoardException e, RedirectAttributes attributes) {
+        LOG.warn(e.getMessage());
+        if (e.isRefused()) {
+            attributes.addFlashAttribute("problem", "La bacheca ha rifiutato l'operazione.");
+            return "redirect:/";
+        }
+        return new ModelAndView("error/503", HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    /** The identity server is down, or it does not know an election with this id. */
+    @ExceptionHandler(RestClientException.class)
+    String tokenKeyMissing(RestClientException e, RedirectAttributes attributes) {
+        LOG.warn("Token key not available: {}", e.getMessage());
+        attributes.addFlashAttribute("problem", "Il server identità non ha dato la chiave dei gettoni. "
+                + "Controlla l'identificativo dell'elezione e riprova.");
         return "redirect:/";
     }
 
