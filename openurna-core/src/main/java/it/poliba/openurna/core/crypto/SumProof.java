@@ -14,7 +14,7 @@ public record SumProof(BigInteger challenge, BigInteger response) {
         Objects.requireNonNull(challenge, "challenge");
         Objects.requireNonNull(response, "response");
         if(!GroupParameters.isExponent(challenge) || !GroupParameters.isExponent(response)){
-            throw new IllegalArgumentException("Proof values must be in [0, p)");
+            throw new IllegalArgumentException("Proof values must be in [0, q)");
         }
     }
 

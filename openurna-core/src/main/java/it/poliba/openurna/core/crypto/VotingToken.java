@@ -74,7 +74,7 @@ public record VotingToken(byte[] value, byte[] signature) {
     }
 
     @Override
-    public String toString(){
-        return "VotingToken[id=" + id() + "]";
+    public String toString() {
+        return "VotingToken[...]";
     }
 }

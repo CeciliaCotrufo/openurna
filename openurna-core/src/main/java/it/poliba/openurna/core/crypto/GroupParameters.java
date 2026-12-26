@@ -20,7 +20,7 @@ public final class GroupParameters {
     }
 
     public static BigInteger hex(String value) {
-        return new BigInteger(value.replaceAll("\\s", "").replaceFirst("^0[xX]]", ""), 16);
+        return new BigInteger(value.replaceAll("\\s", "").replaceFirst("^0[xX]", ""), 16);
     }
 
     public static final BigInteger P = hex("FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF FFFFFFFF\n" +
