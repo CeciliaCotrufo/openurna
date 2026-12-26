@@ -3,15 +3,14 @@ package it.poliba.openurna.commission;
 import it.poliba.openurna.core.election.Election;
 import it.poliba.openurna.core.election.ElectionConfig;
 import it.poliba.openurna.core.election.ElectionPhase;
-import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.Primary;
 
 import java.util.Optional;
 
 /**
- * Provisional board, kept in memory until the API of the bulletin board is ready.
- * Everything is lost when the panel stops, and no other component sees it.
+ * Board kept in memory, so that the tests of the panel do not need the real one.
  */
-@Component
+@Primary
 public class InMemoryElectionBoard implements ElectionBoard {
 
     private ElectionConfig config;

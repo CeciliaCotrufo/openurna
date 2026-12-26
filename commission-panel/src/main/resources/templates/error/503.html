@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Bacheca non disponibile')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+    <h1>La bacheca non risponde</h1>
+    <p>Il pannello legge e scrive l'elezione sulla bacheca. Riprova tra poco: se stavi facendo un'operazione,
+        controlla prima se è già stata registrata.</p>
+    <p><a class="button" th:href="@{/}">Riprova</a></p>
+</main>
+</body>
+</html>

@@ -9,6 +9,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -19,6 +20,9 @@ import java.util.Optional;
 public class ElectionRepository {
 
     private static final String SELECT = "SELECT config, token_key, phase FROM election WHERE election_id = :id";
+
+    /** Any number, different from the one in schema.sql. */
+    private static final long PUBLISHING_LOCK = 8083;
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
@@ -69,6 +73,30 @@ public class ElectionRepository {
                     .param("id", electionId)
                     .update();
         }
+    }
+
+    /** Opened elections whose SEAL is not on the bulletin board yet. */
+    public List<StoredElection> findNotSealed() {
+        return jdbc.sql("SELECT config, token_key, phase FROM election WHERE NOT sealed AND phase <> 'CONFIGURING'")
+                .query(this::toElection)
+                .list();
+    }
+
+    public void markSealed(String electionId) {
+        jdbc.sql("UPDATE election SET sealed = TRUE WHERE election_id = :id").param("id", electionId).update();
+    }
+
+    /**
+     * Lets only one replica at a time publish on the board, until the end of the
+     * current transaction.
+     *
+     * @return false if the other replica is already publishing
+     */
+    public boolean tryLockPublishing() {
+        return jdbc.sql("SELECT pg_try_advisory_xact_lock(:lock)")
+                .param("lock", PUBLISHING_LOCK)
+                .query(Boolean.class)
+                .single();
     }
 
     private Optional<StoredElection> query(String sql, String electionId) {

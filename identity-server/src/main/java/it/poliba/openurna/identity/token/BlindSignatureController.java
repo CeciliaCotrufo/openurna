@@ -51,7 +51,7 @@ public class BlindSignatureController {
 
     @ExceptionHandler
     ProblemDetail refused(TokenRefusedException e) {
-        HttpStatus status = e.reason() == Reason.NOT_ELIGIBLE ? HttpStatus.FORBIDDEN : HttpStatus.CONFLICT;
+        HttpStatus status = e.reason() == Reason.ALREADY_ISSUED ? HttpStatus.CONFLICT : HttpStatus.FORBIDDEN;
         return ProblemDetail.forStatusAndDetail(status, e.getMessage());
     }
 

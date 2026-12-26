@@ -11,6 +11,7 @@ x-ballot-box: &ballot-box
     SPRING_DATASOURCE_URL: jdbc:postgresql://ballot-db:5432/ballot
     SPRING_DATASOURCE_USERNAME: ballot
     SPRING_DATASOURCE_PASSWORD: ${BALLOT_DB_PASSWORD}
+    BULLETIN_BOARD_URL: http://bulletin-board:8083
   depends_on:
     ballot-db:
       condition: service_healthy
@@ -75,6 +76,7 @@ services:
       TOKEN_KEY_PASSWORD: ${TOKEN_KEY_PASSWORD}
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080
       KEYCLOAK_OIDC_SECRET: ${KEYCLOAK_OIDC_SECRET}
+      BULLETIN_BOARD_URL: http://bulletin-board:8083
     ports:
       - "8081:8081"
     volumes:
@@ -150,6 +152,8 @@ services:
       SERVER_PORT: 8088
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080
       KEYCLOAK_PANEL_SECRET: ${KEYCLOAK_PANEL_SECRET}
+      BULLETIN_BOARD_URL: http://bulletin-board:8083
+      IDENTITY_SERVER_URL: http://identity-server:8081
     ports:
       - "8088:8088"
     networks: [panel-net, board-net]

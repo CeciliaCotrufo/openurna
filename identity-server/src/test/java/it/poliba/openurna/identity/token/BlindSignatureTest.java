@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doReturn;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -12,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import it.poliba.openurna.identity.TestDatabase;
+import it.poliba.openurna.identity.board.VotingPhase;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -28,6 +30,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -52,8 +55,12 @@ class BlindSignatureTest {
     @Autowired
     private IssuedTokenRepository issuedTokens;
 
+    @MockitoSpyBean
+    private VotingPhase votingPhase;
+
     @BeforeEach
     void clearIssuedTokens() {
+        doReturn(true).when(votingPhase).isOpen(ELECTION);
         jdbc.sql("DELETE FROM issued_token").update();
     }
 
@@ -105,6 +112,14 @@ class BlindSignatureTest {
         requestSignature(ELECTION, "100001", "active", newClient().blindedMessage())
                 .andExpect(status().isConflict());
         requestSignature(ELECTION, "100002", "active", newClient().blindedMessage()).andExpect(status().isOk());
+    }
+
+    @Test
+    void tokensAreIssuedOnlyWhileTheVoteIsOpen() throws Exception {
+        doReturn(false).when(votingPhase).isOpen(ELECTION);
+        requestSignature(ELECTION, "100001", "active", newClient().blindedMessage())
+                .andExpect(status().isForbidden());
+        assertEquals(0, issuedCount());
     }
 
     @Test

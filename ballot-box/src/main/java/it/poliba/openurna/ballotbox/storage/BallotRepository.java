@@ -1,5 +1,9 @@
 package it.poliba.openurna.ballotbox.storage;
 
+import it.poliba.openurna.ballotbox.publishing.PendingBallot;
+import it.poliba.openurna.ballotbox.publishing.PublishingProperties;
+import it.poliba.openurna.core.bulletin.payload.BulletinJson;
+import it.poliba.openurna.core.bulletin.payload.VotePayload;
 import it.poliba.openurna.core.crypto.EncryptedBallot;
 import it.poliba.openurna.core.crypto.VotingToken;
 import it.poliba.openurna.core.election.IllegalPhaseException;
@@ -7,6 +11,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -17,10 +23,12 @@ public class BallotRepository {
 
     private final JdbcClient jdbc;
     private final ElectionRepository elections;
+    private final PublishingProperties publishing;
 
-    public BallotRepository(JdbcClient jdbc, ElectionRepository elections) {
+    public BallotRepository(JdbcClient jdbc, ElectionRepository elections, PublishingProperties publishing) {
         this.jdbc = jdbc;
         this.elections = elections;
+        this.publishing = publishing;
     }
 
     /**
@@ -51,15 +59,58 @@ public class BallotRepository {
             return isAvailable(ballot, token);
         }
         jdbc.sql("""
-                INSERT INTO ballot (election_id, token_value, token_signature, content)
-                VALUES (:election, :token, :signature, :content)
+                INSERT INTO ballot (election_id, token_value, content, publish_at)
+                VALUES (:election, :token, :content, :publishAt)
                 """)
                 .param("election", ballot.electionId())
                 .param("token", token.value())
-                .param("signature", token.signature())
-                .param("content", ballot.canonicalBytes())
+                .param("content", BulletinJson.write(new VotePayload(ballot, token)))
+                .param("publishAt", Timestamp.from(publishing.randomPublicationTime()))
                 .update();
         return true;
+    }
+
+    /** Ballots still to be sent to the bulletin board. */
+    public List<PendingBallot> findPending(String electionId) {
+        return jdbc.sql("""
+                SELECT token_value, content, publish_at FROM ballot
+                WHERE election_id = :election AND publish_at IS NOT NULL AND NOT refused
+                """)
+                .param("election", electionId)
+                .query((row, number) -> new PendingBallot(electionId, row.getBytes("token_value"),
+                        row.getBytes("content"), row.getTimestamp("publish_at").toInstant()))
+                .list();
+    }
+
+    /** Deletes the publication time: from now on nothing says when the ballot arrived. */
+    public void markPublished(PendingBallot ballot) {
+        jdbc.sql("UPDATE ballot SET publish_at = NULL WHERE election_id = :election AND token_value = :token")
+                .param("election", ballot.electionId())
+                .param("token", ballot.tokenValue())
+                .update();
+    }
+
+    /** Keeps a ballot that the board does not accept, without sending it again. */
+    public void markRefused(PendingBallot ballot) {
+        jdbc.sql("UPDATE ballot SET refused = TRUE WHERE election_id = :election AND token_value = :token")
+                .param("election", ballot.electionId())
+                .param("token", ballot.tokenValue())
+                .update();
+    }
+
+    /** True if every ballot of the election is on the board: none is waiting or refused. */
+    public boolean areAllPublished(String electionId) {
+        return jdbc.sql("SELECT NOT EXISTS (SELECT 1 FROM ballot WHERE election_id = :election AND publish_at IS NOT NULL)")
+                .param("election", electionId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    public int count(String electionId) {
+        return jdbc.sql("SELECT count(*) FROM ballot WHERE election_id = :election")
+                .param("election", electionId)
+                .query(Integer.class)
+                .single();
     }
 
     /** Returns true if the token was never used, or was used for this same ballot. */

@@ -47,6 +47,9 @@ function message(error) {
     if (error.status === 401) {
         return "La sessione è scaduta: ricarica la pagina e accedi di nuovo.";
     }
+    if (error.status === 403) {
+        return "Il voto non è aperto in questo momento.";
+    }
     if (error instanceof TypeError) {
         return "Il server non risponde. Riprova tra poco: non perdi la scheda.";
     }

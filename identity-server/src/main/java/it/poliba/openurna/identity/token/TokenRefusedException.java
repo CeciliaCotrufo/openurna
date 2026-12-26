@@ -5,6 +5,7 @@ public class TokenRefusedException extends RuntimeException {
 
     /** Why the token was refused. */
     public enum Reason {
+        VOTE_NOT_OPEN,
         NOT_ELIGIBLE,
         ALREADY_ISSUED
     }
