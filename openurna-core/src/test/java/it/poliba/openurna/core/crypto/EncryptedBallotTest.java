@@ -5,6 +5,7 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import static it.poliba.openurna.core.crypto.GroupParameters.*;
+import it.poliba.openurna.core.election.BallotOption;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EncryptedBallotTest {
@@ -16,7 +17,7 @@ class EncryptedBallotTest {
     }
 
     private static EncryptedBallot ballot(BigInteger c2) {
-        return new EncryptedBallot("election-1", List.of(selection("LIST_A", c2), selection(EncryptedBallot.BLANK_OPTION, G)), new SumProof(ONE, ONE));
+        return new EncryptedBallot("election-1", List.of(selection("LIST_A", c2), selection(BallotOption.BLANK_ID, G)), new SumProof(ONE, ONE));
     }
 
     @Test
