@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- This page only reads the bulletin board -->
+    <meta http-equiv="Content-Security-Policy"
+          th:content="|default-src 'self'; connect-src ${bulletinBoard}; base-uri 'none'; form-action 'none'|">
+    <title>Ricevuta - OpenUrna</title>
+    <link rel="stylesheet" th:href="@{/app.css}">
+    <script type="module" th:src="@{/js/receipts.js}"></script>
+</head>
+<body>
+<header>OpenUrna</header>
+<main th:data-bulletin-board="${bulletinBoard}">
+    <h1>Cerca la tua ricevuta</h1>
+    <p>Controlla che il tuo voto sia sulla bacheca. La ricerca avviene in questo browser: nessuno sa quale ricevuta cerchi.</p>
+    <form autocomplete="off">
+        <label class="field" for="receipt">Ricevuta</label>
+        <input id="receipt" required spellcheck="false" autocapitalize="off">
+        <button>Cerca</button>
+    </form>
+    <p id="answer" role="status" hidden></p>
+    <p><a th:href="@{/}">Torna al voto</a></p>
+    <noscript>Questa pagina ha bisogno di JavaScript.</noscript>
+</main>
+</body>
+</html>

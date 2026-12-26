@@ -50,6 +50,11 @@ export function ballotGroups(election) {
     }];
 }
 
+/** Ids of all the options in ballot order, the same as ElectionConfig.options(). */
+export function optionIds(election) {
+    return ballotGroups(election).flatMap(group => group.options.map(option => option.id));
+}
+
 /** Rows of the result table, in ballot order: name, votes, seats, elected or not. */
 export function resultRows(election, result) {
     const rows = election.lists.flatMap(list => [

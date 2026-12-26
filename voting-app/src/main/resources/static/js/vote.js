@@ -1,21 +1,23 @@
 // Steps of the voting page: login, ballot request, choice, check, receipt. Before the
 // opening and after the closing the page only shows the state of the election.
 
-import { BallotNotAvailable, castBallot } from "./ballot.js";
+import { BallotBox, BallotRefused, WrongReceipt, castBallot, hasPendingBallot } from "./ballot.js";
 import { BulletinBoard } from "./board.js";
 import { ballotGroups, readElection, readResult, resultRows } from "./election.js";
+import { EncryptionNotAvailable } from "./encryption.js";
 import { IdentityServer } from "./identity.js";
+import { searchReceipt } from "./receipt-search.js";
 import { TokenStore, obtainToken, savedToken } from "./token.js";
 
 const byId = id => document.getElementById(id);
 const addresses = document.querySelector("main").dataset;
 const board = new BulletinBoard(addresses.bulletinBoard);
+const ballotBox = new BallotBox(addresses.ballotBox);
 
 let election;
 let identityServer;
 let store;
 let publicKey;
-let token;
 let chosen;
 
 function show(id) {
@@ -52,7 +54,13 @@ function message(error) {
         return "Il server che rilascia le schede non usa la chiave pubblicata sulla bacheca. "
             + "Non richiedere la scheda e avvisa la commissione elettorale.";
     }
-    if (error instanceof BallotNotAvailable) {
+    if (error instanceof WrongReceipt) {
+        return "La ricevuta dell'urna non corrisponde al tuo voto. Avvisa la commissione elettorale.";
+    }
+    if (error instanceof BallotRefused) {
+        return refusal(error);
+    }
+    if (error instanceof EncryptionNotAvailable) {
         return "L'invio del voto non è ancora disponibile. La tua scheda resta in questo browser.";
     }
     if (error.status === 401) {
@@ -65,6 +73,20 @@ function message(error) {
         return "Il server non risponde. Riprova tra poco: non perdi la scheda.";
     }
     return "Qualcosa non ha funzionato. Riprova: non perdi la scheda.";
+}
+
+function refusal({ reason, receiptHash }) {
+    switch (reason) {
+        case "TOKEN_ALREADY_USED":
+            return "Con questa scheda è già stato inviato un altro voto: non puoi votare di nuovo.";
+        case "ELECTION_NOT_OPEN":
+            return "L'urna dice che il voto non è aperto. Se è appena iniziato, riprova tra qualche secondo. Se è "
+                + `finito e avevi già provato a inviare, cerca questa ricevuta sulla bacheca: ${receiptHash}`;
+        case "MALFORMED_BALLOT":
+            return "L'urna non ha potuto leggere il voto. Scegli e invia di nuovo: non perdi la scheda.";
+        default:
+            return "L'urna non riconosce la tua scheda. Avvisa la commissione elettorale.";
+    }
 }
 
 async function start() {
@@ -109,8 +131,9 @@ async function startVoting() {
         throw new WrongTokenKey();
     }
     store = new TokenStore(election.electionId, student.studentId);
-    token = savedToken(store, publicKey);
-    if (token) {
+    if (hasPendingBallot(store, election)) {
+        show("pending");
+    } else if (savedToken(store, publicKey)) {
         show("ballot");
     } else {
         show(await identityServer.isEligible() ? "request" : "not-eligible");
@@ -119,7 +142,7 @@ async function startVoting() {
 
 async function requestToken() {
     try {
-        token = await obtainToken(identityServer, store, publicKey);
+        await obtainToken(identityServer, store, publicKey);
         show("ballot");
     } catch (error) {
         if (error.status !== 409) {
@@ -164,11 +187,17 @@ function fillResults(result) {
 }
 
 async function send() {
-    const receipt = await castBallot(election, chosen.id, token);
-    // The token is spent: from now on nothing in this browser links the student to the ballot
-    store.clear();
-    byId("receipt-hash").textContent = receipt;
-    show("receipt");
+    try {
+        byId("receipt-hash").textContent = await castBallot(ballotBox, store, election, chosen?.id);
+        show("receipt");
+    } catch (error) {
+        if (hasPendingBallot(store, election)) {
+            show("pending");
+        } else if (error.reason === "MALFORMED_BALLOT") {
+            show("ballot");
+        }
+        throw error;
+    }
 }
 
 const requestButton = document.querySelector("#request button");
@@ -178,7 +207,11 @@ document.querySelector("#ballot form").addEventListener("submit", event => {
     byId("choice").textContent = chosen.choice;
     show("review");
 });
+byId("check").addEventListener("click", () => run(
+    () => searchReceipt(board, byId("receipt-hash").textContent, byId("check-answer")), byId("check")));
 byId("change").addEventListener("click", () => show("ballot"));
-byId("send").addEventListener("click", () => run(send, byId("send")));
+for (const button of [byId("send"), byId("resend")]) {
+    button.addEventListener("click", () => run(send, button));
+}
 
 run(start);
