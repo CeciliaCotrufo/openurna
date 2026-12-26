@@ -35,21 +35,21 @@ class EntryFactoryTest {
     }
 
     /** Creates an entry of one type with a sender signature made for another (or the same) type. */
-    private static PayloadEntry create(EntryType type, EntryType signedType, String json, BulletinEntry last) {
+    private static PayloadEntry create(EntryType type, EntryType signedType, String json, EntryRecord last) {
         byte[] senderSignature = new EcdsaSigner(sender.getPrivate())
                 .sign(PayloadEntry.senderBytes(signedType, json.getBytes(StandardCharsets.UTF_8)));
         return (PayloadEntry) EntryFactory.forType(type, new EcdsaSigner(board.getPrivate()), Clock.systemUTC())
                 .create(json, SENDER, Base64.getEncoder().encodeToString(senderSignature), last);
     }
 
-    private static PayloadEntry create(EntryType type, String json, BulletinEntry last) {
+    private static PayloadEntry create(EntryType type, String json, EntryRecord last) {
         return create(type, type, json, last);
     }
 
     @Test
     void entriesAreChained() {
-        BulletinEntry first = create(EntryType.CONFIG, "{\"electionId\":\"e1\"}", null);
-        BulletinEntry second = create(EntryType.PHASE_CHANGE, "{\"phase\":\"OPEN\"}", first);
+        PayloadEntry first = create(EntryType.CONFIG, "{\"electionId\":\"e1\"}", null);
+        BulletinEntry second = create(EntryType.PHASE_CHANGE, "{\"phase\":\"OPEN\"}", first.toRecord());
         assertEquals(0, first.sequence());
         assertEquals(BulletinEntry.GENESIS_HASH, first.previousHash());
         assertEquals(1, second.sequence());

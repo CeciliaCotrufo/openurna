@@ -25,7 +25,7 @@ public abstract class EntryFactory {
     }
 
     /** Builds the next entry after {@code last} (null for the first entry of the board). */
-    public final BulletinEntry create(String payloadJson, String sender, String senderSignature, BulletinEntry last) {
+    public final BulletinEntry create(String payloadJson, String sender, String senderSignature, EntryRecord last) {
         BulletinEntry entry = newEntry(payloadJson.getBytes(StandardCharsets.UTF_8), sender, senderSignature);
         long sequence;
         String previousHash;
