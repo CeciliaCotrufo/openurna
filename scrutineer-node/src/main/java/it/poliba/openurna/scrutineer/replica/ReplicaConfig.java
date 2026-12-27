@@ -1,0 +1,53 @@
+package it.poliba.openurna.scrutineer.replica;
+
+import it.poliba.openurna.core.bulletin.EntryReader;
+import it.poliba.openurna.core.bulletin.EntryRecord;
+import it.poliba.openurna.core.bulletin.client.ComponentCertificates;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
+
+import java.net.http.HttpClient;
+import java.nio.file.Path;
+import java.security.PublicKey;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
+
+/** Connects the local copy to the bulletin board and to the other nodes. */
+@Configuration
+@EnableScheduling
+class ReplicaConfig {
+
+    @Bean
+    ReplicaService replicaService(@Value("${openurna.scrutineer.data-folder}") String folder,
+                                  @Value("${openurna.board.certificates}") String certificatesFolder,
+                                  @Value("${openurna.board.url}") String board,
+                                  @Value("${openurna.scrutineer.index}") int index,
+                                  @Value("${openurna.scrutineers}") List<String> addresses,
+                                  HttpClient http) {
+        List<Peer> peers = new ArrayList<>();
+        for (int i = 1; i <= addresses.size(); i++) {
+            if (i != index) {
+                peers.add(new HttpPeer("scrutineer-" + i, addresses.get(i - 1), http));
+            }
+        }
+        return new ReplicaService(new ReplicaStore(Path.of(folder, "replica", "entries.jsonl")),
+                reader(certificatesFolder), new HttpBoardSource(board, http), peers);
+    }
+
+    /** Without certificates only the hashes are checked: it is enough only for the local tests. */
+    private static Consumer<EntryRecord> reader(String certificatesFolder) {
+        if (certificatesFolder.isBlank()) {
+            return EntryReader::readWithoutSignatures;
+        }
+        ComponentCertificates certificates = new ComponentCertificates(Path.of(certificatesFolder));
+        PublicKey boardKey = certificates.signingCertificate("bulletin-board").getPublicKey();
+        Map<String, PublicKey> senders = new ConcurrentHashMap<>();
+        return entry -> EntryReader.read(entry, boardKey, sender -> senders.computeIfAbsent(sender,
+                name -> certificates.signingCertificate(name).getPublicKey()));
+    }
+}
