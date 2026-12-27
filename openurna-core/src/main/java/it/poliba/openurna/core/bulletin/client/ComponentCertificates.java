@@ -7,6 +7,7 @@ import org.bouncycastle.asn1.x9.X9ObjectIdentifiers;
 import org.bouncycastle.util.io.pem.PemObject;
 import org.bouncycastle.util.io.pem.PemReader;
 
+import javax.net.ssl.KeyManager;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManagerFactory;
@@ -47,19 +48,34 @@ public final class ComponentCertificates {
             KeyManagerFactory keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
             keys.init(own, NO_PASSWORD);
 
-            KeyStore trusted = emptyStore();
-            trusted.setCertificateEntry("ca", certificate("ca.crt"));
-            TrustManagerFactory trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-            trust.init(trusted);
-
-            SSLContext context = SSLContext.getInstance("TLS");
-            context.init(keys.getKeyManagers(), trust.getTrustManagers(), null);
-            return context;
+            return trustingOurAuthority(keys.getKeyManagers());
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("Invalid TLS certificates in " + folder, e);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** For who has no certificate of its own, like the verifier: it only trusts the authority of the project. */
+    public SSLContext readerSslContext() {
+        try {
+            return trustingOurAuthority(null);
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Invalid authority certificate in " + folder, e);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private SSLContext trustingOurAuthority(KeyManager[] ownKeys) throws GeneralSecurityException, IOException {
+        KeyStore trusted = emptyStore();
+        trusted.setCertificateEntry("ca", certificate("ca.crt"));
+        TrustManagerFactory trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+        trust.init(trusted);
+
+        SSLContext context = SSLContext.getInstance("TLS");
+        context.init(ownKeys, trust.getTrustManagers(), null);
+        return context;
     }
 
     /** Key that signs the entries sent to the board, separate from the TLS one. */

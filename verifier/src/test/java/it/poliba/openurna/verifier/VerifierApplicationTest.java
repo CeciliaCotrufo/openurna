@@ -1,6 +1,8 @@
 package it.poliba.openurna.verifier;
 
 import com.sun.net.httpserver.HttpServer;
+import com.sun.net.httpserver.HttpsConfigurator;
+import com.sun.net.httpserver.HttpsServer;
 import it.poliba.openurna.core.bulletin.EntryRecord;
 import it.poliba.openurna.core.bulletin.payload.BulletinJson;
 import org.junit.jupiter.api.AfterEach;
@@ -31,6 +33,7 @@ class VerifierApplicationTest {
 
     private List<EntryRecord> records;
     private HttpServer server;
+    private HttpServer secureServer;
 
     @BeforeEach
     void start() throws Exception {
@@ -38,6 +41,15 @@ class VerifierApplicationTest {
         sample.certificatesIn(folder);
         records = sample.records();
         server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        HttpsServer secure = HttpsServer.create(new InetSocketAddress("localhost", 0), 0);
+        secure.setHttpsConfigurator(new HttpsConfigurator(sample.boardTls()));
+        secureServer = secure;
+        for (HttpServer each : List.of(server, secureServer)) {
+            answerLikeTheBoard(each);
+        }
+    }
+
+    private void answerLikeTheBoard(HttpServer server) {
         server.createContext("/entries", exchange -> {
             try (exchange) {
                 int from = Integer.parseInt(exchange.getRequestURI().getQuery().replaceAll("^from=(\\d+)&.*", "$1"));
@@ -53,6 +65,7 @@ class VerifierApplicationTest {
     @AfterEach
     void stop() {
         server.stop(0);
+        secureServer.stop(0);
     }
 
     private static Map<String, Object> toJson(EntryRecord record) {
@@ -94,6 +107,15 @@ class VerifierApplicationTest {
         assertTrue(report.contains("Verifica riuscita"), report);
         assertFalse(report.contains("NON ESEGUITO"), report);
         assertFalse(report.contains("ATTENZIONE"), report);
+    }
+
+    @Test
+    void theBoardIsReadWithTlsOnlyIfItIsOfOurAuthority(@TempDir Path other) throws Exception {
+        String address = "https://localhost:" + secureServer.getAddress().getPort();
+        assertTrue(run(address, folder.toString()).endsWith("exit 0"));
+
+        new SampleElection().certificatesIn(other);
+        assertEquals("exit 2", run(address, other.toString()));
     }
 
     @Test

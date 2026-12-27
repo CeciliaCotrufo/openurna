@@ -3,6 +3,7 @@ package it.poliba.openurna.verifier;
 import it.poliba.openurna.core.bulletin.SenderKeys;
 import it.poliba.openurna.core.bulletin.client.ComponentCertificates;
 
+import javax.net.ssl.SSLContext;
 import java.nio.file.Path;
 import java.security.PublicKey;
 import java.util.HashMap;
@@ -22,6 +23,15 @@ public final class SigningKeys implements SenderKeys {
 
     public SigningKeys(Path folder) {
         this.certificates = new ComponentCertificates(folder);
+    }
+
+    /** @throws VerificationStoppedException if {@code ca.crt} is missing or not valid */
+    SSLContext tls() {
+        try {
+            return certificates.readerSslContext();
+        } catch (RuntimeException e) {
+            throw new VerificationStoppedException("ca.crt manca o non è valido");
+        }
     }
 
     PublicKey boardKey() {
