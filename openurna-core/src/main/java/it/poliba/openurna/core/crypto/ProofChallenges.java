@@ -5,6 +5,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigInteger;
+import java.util.List;
 
 /**
  * Challenges of the ballot proofs (Fiat-Shamir). Each hash covers the election, the token and,
@@ -16,6 +17,7 @@ final class ProofChallenges {
     private static final String BINARY_LABEL = "openurna-binary-proof";
     private static final String SUM_LABEL = "openurna-sum-proof";
     private static final String PARTIAL_DECRYPTION_LABEL = "openurna-partial-decryption";
+    private static final String KEY_GENERATION_LABEL = "openurna-key-generation";
 
     private ProofChallenges() {
     }
@@ -33,6 +35,7 @@ final class ProofChallenges {
     /** Elements must be the verification key of the node, C1, the partial value, a, b. */
     static BigInteger partialDecryption(String electionId, int scrutineerIndex, String sealHash, String optionId,
                                         BigInteger... elements) {
+
         try (ByteArrayOutputStream buffer = new ByteArrayOutputStream();
              DataOutputStream out = new DataOutputStream(buffer)) {
             CanonicalEncoding.writeString(out, PARTIAL_DECRYPTION_LABEL);
@@ -40,6 +43,25 @@ final class ProofChallenges {
             out.writeInt(scrutineerIndex);
             CanonicalEncoding.writeString(out, sealHash);
             CanonicalEncoding.writeString(out, optionId);
+            for (BigInteger element : elements) {
+                CanonicalEncoding.writeFixed(out, element, GroupParameters.ELEMENT_BYTES);
+            }
+            out.flush();
+            return new BigInteger(Hashes.sha256Hex(buffer.toByteArray()), 16).mod(GroupParameters.Q);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Elements must be all the commitments of the node, then g^u. */
+    static BigInteger keyGeneration(String electionId, String attemptId, int scrutineerIndex,
+                                    List<BigInteger> elements) {
+        try (ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+             DataOutputStream out = new DataOutputStream(buffer)) {
+            CanonicalEncoding.writeString(out, KEY_GENERATION_LABEL);
+            CanonicalEncoding.writeString(out, electionId);
+            CanonicalEncoding.writeString(out, attemptId);
+            out.writeInt(scrutineerIndex);
             for (BigInteger element : elements) {
                 CanonicalEncoding.writeFixed(out, element, GroupParameters.ELEMENT_BYTES);
             }
