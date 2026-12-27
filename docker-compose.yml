@@ -154,6 +154,7 @@ services:
       KEYCLOAK_PANEL_SECRET: ${KEYCLOAK_PANEL_SECRET}
       BULLETIN_BOARD_URL: http://bulletin-board:8083
       IDENTITY_SERVER_URL: http://identity-server:8081
+      SCRUTINEER_URLS: http://scrutineer-1:8084,http://scrutineer-2:8084,http://scrutineer-3:8084
     ports:
       - "8088:8088"
     networks: [panel-net, board-net]
