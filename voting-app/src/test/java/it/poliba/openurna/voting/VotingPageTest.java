@@ -33,7 +33,7 @@ class VotingPageTest {
                 .andExpect(content().string(allOf(
                         containsString("data-identity-server=\"http://localhost:8081\""),
                         containsString("data-ballot-box=\"http://localhost:8082\""),
-                        containsString("data-bulletin-board=\"http://localhost:8083\""),
+                        containsString("data-bulletin-board=\"https://localhost:8083\""),
                         containsString("href=\"http://localhost:8081/voting-app\""))));
     }
 
@@ -41,14 +41,14 @@ class VotingPageTest {
     void browserCanContactOnlyTheListedServers() throws Exception {
         mvc.perform(get("/")).andExpect(content().string(allOf(
                 containsString("default-src &#39;self&#39;"),
-                containsString("connect-src http://localhost:8081 http://localhost:8082 http://localhost:8083;"))));
+                containsString("connect-src http://localhost:8081 http://localhost:8082 https://localhost:8083;"))));
     }
 
     @Test
     void receiptsAreSearchedOnlyOnTheBoard() throws Exception {
         mvc.perform(get("/receipts"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("connect-src http://localhost:8083;")));
+                .andExpect(content().string(containsString("connect-src https://localhost:8083;")));
     }
 
     @Test

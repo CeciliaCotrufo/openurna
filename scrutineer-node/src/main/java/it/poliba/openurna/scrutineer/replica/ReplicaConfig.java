@@ -2,6 +2,7 @@ package it.poliba.openurna.scrutineer.replica;
 
 import it.poliba.openurna.core.bulletin.EntryReader;
 import it.poliba.openurna.core.bulletin.EntryRecord;
+import it.poliba.openurna.core.bulletin.SenderKeys;
 import it.poliba.openurna.core.bulletin.client.ComponentCertificates;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -44,10 +45,16 @@ class ReplicaConfig {
         if (certificatesFolder.isBlank()) {
             return EntryReader::readWithoutSignatures;
         }
-        ComponentCertificates certificates = new ComponentCertificates(Path.of(certificatesFolder));
-        PublicKey boardKey = certificates.signingCertificate("bulletin-board").getPublicKey();
+        ComponentCertificates signers = new ComponentCertificates(Path.of(certificatesFolder, "public"));
+        PublicKey boardKey = signers.signingCertificate("bulletin-board").getPublicKey();
         Map<String, PublicKey> senders = new ConcurrentHashMap<>();
-        return entry -> EntryReader.read(entry, boardKey, sender -> senders.computeIfAbsent(sender,
-                name -> certificates.signingCertificate(name).getPublicKey()));
+        SenderKeys senderKeys = sender -> senders.computeIfAbsent(sender,
+                name -> signers.signingCertificate(name).getPublicKey());
+        return entry -> {
+            if (!entry.type().canBeWrittenBy(entry.sender())) {
+                throw new IllegalStateException(entry.sender() + " cannot write " + entry.type());
+            }
+            EntryReader.read(entry, boardKey, senderKeys);
+        };
     }
 }

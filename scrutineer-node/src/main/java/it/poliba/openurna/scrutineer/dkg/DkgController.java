@@ -3,6 +3,8 @@ package it.poliba.openurna.scrutineer.dkg;
 import it.poliba.openurna.core.bulletin.client.BulletinBoardException;
 import it.poliba.openurna.core.bulletin.payload.BulletinJson;
 import it.poliba.openurna.core.bulletin.payload.DkgMessage;
+import it.poliba.openurna.scrutineer.Callers;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -23,20 +25,26 @@ class DkgController {
 
     private final DkgService service;
     private final AnswerSigner signer;
+    private final Callers callers;
 
-    DkgController(DkgService service, AnswerSigner signer) {
+    DkgController(DkgService service, AnswerSigner signer, Callers callers) {
         this.service = service;
         this.signer = signer;
+        this.callers = callers;
     }
 
     @PostMapping("/dkg")
-    void start(@RequestBody byte[] json) {
+    void start(HttpServletRequest request, @RequestBody byte[] json) {
+        callers.require(request, "commission-panel");
         service.start(BulletinJson.read(json, DkgRequest.class));
     }
 
+    /** A node can only send its own messages: nobody else can choose its share of the key. */
     @PostMapping("/dkg/messages")
-    void receive(@RequestBody byte[] json) {
-        service.receive(BulletinJson.read(json, DkgMessage.class));
+    void receive(HttpServletRequest request, @RequestBody byte[] json) {
+        DkgMessage message = BulletinJson.read(json, DkgMessage.class);
+        callers.require(request, "scrutineer-" + message.scrutineerIndex());
+        service.receive(message);
     }
 
     @GetMapping("/dkg/{electionId}")

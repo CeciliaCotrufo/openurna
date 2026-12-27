@@ -11,7 +11,8 @@ x-ballot-box: &ballot-box
     SPRING_DATASOURCE_URL: jdbc:postgresql://ballot-db:5432/ballot
     SPRING_DATASOURCE_USERNAME: ballot
     SPRING_DATASOURCE_PASSWORD: ${BALLOT_DB_PASSWORD}
-    BULLETIN_BOARD_URL: http://bulletin-board:8083
+    BULLETIN_BOARD_URL: https://bulletin-board:8083
+    BOARD_CERTIFICATES: /certs
   depends_on:
     ballot-db:
       condition: service_healthy
@@ -29,9 +30,11 @@ x-scrutineer-node: &scrutineer-node
 
 x-scrutineer-env: &scrutineer-env
   SERVER_PORT: 8084
-  BULLETIN_BOARD_URL: http://bulletin-board:8083
-  SCRUTINEER_URLS: http://scrutineer-1:8084,http://scrutineer-2:8084,http://scrutineer-3:8084
+  BULLETIN_BOARD_URL: https://bulletin-board:8083
+  BOARD_CERTIFICATES: /certs
+  SCRUTINEER_URLS: https://scrutineer-1:8084,https://scrutineer-2:8084,https://scrutineer-3:8084
   DATA_FOLDER: /data
+  SPRING_PROFILES_ACTIVE: tls
 
 services:
 
@@ -83,7 +86,8 @@ services:
       ELECTION_ID: ${ELECTION_ID:-demo-2026}
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080
       KEYCLOAK_OIDC_SECRET: ${KEYCLOAK_OIDC_SECRET}
-      BULLETIN_BOARD_URL: http://bulletin-board:8083
+      BULLETIN_BOARD_URL: https://bulletin-board:8083
+      BOARD_CERTIFICATES: /certs
     ports:
       - "8081:8081"
     volumes:
@@ -169,9 +173,10 @@ services:
       SERVER_PORT: 8088
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080
       KEYCLOAK_PANEL_SECRET: ${KEYCLOAK_PANEL_SECRET}
-      BULLETIN_BOARD_URL: http://bulletin-board:8083
+      BULLETIN_BOARD_URL: https://bulletin-board:8083
+      BOARD_CERTIFICATES: /certs
       IDENTITY_SERVER_URL: http://identity-server:8081
-      SCRUTINEER_URLS: http://scrutineer-1:8084,http://scrutineer-2:8084,http://scrutineer-3:8084
+      SCRUTINEER_URLS: https://scrutineer-1:8084,https://scrutineer-2:8084,https://scrutineer-3:8084
     ports:
       - "8088:8088"
     volumes:
@@ -212,8 +217,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://bulletin-db:5432/bulletin
       SPRING_DATASOURCE_USERNAME: bulletin_app
       SPRING_DATASOURCE_PASSWORD: ${BULLETIN_APP_PASSWORD}
-      BOARD_INSECURE: ${BOARD_INSECURE:-false}
-      SCRUTINEER_URLS: http://scrutineer-1:8084,http://scrutineer-2:8084,http://scrutineer-3:8084
+      BOARD_CERTIFICATES: /certs
+      SPRING_PROFILES_ACTIVE: tls
+      SCRUTINEER_URLS: https://scrutineer-1:8084,https://scrutineer-2:8084,https://scrutineer-3:8084
     ports:
       - "8083:8083"
     volumes:
@@ -222,6 +228,7 @@ services:
       - ./certs/bulletin-board.key:/certs/node.key:ro
       - ./certs/bulletin-board.sign.crt:/certs/sign.crt:ro
       - ./certs/bulletin-board.sign.key:/certs/sign.key:ro
+      - ./certs/public:/certs/public:ro
     depends_on:
       bulletin-db:
         condition: service_healthy
@@ -244,6 +251,7 @@ services:
       - ./certs/scrutineer-1.key:/certs/node.key:ro
       - ./certs/scrutineer-1.sign.crt:/certs/sign.crt:ro
       - ./certs/scrutineer-1.sign.key:/certs/sign.key:ro
+      - ./certs/public:/certs/public:ro
 
   scrutineer-2:
     <<: *scrutineer-node
@@ -261,6 +269,7 @@ services:
       - ./certs/scrutineer-2.key:/certs/node.key:ro
       - ./certs/scrutineer-2.sign.crt:/certs/sign.crt:ro
       - ./certs/scrutineer-2.sign.key:/certs/sign.key:ro
+      - ./certs/public:/certs/public:ro
 
   scrutineer-3:
     <<: *scrutineer-node
@@ -278,6 +287,7 @@ services:
       - ./certs/scrutineer-3.key:/certs/node.key:ro
       - ./certs/scrutineer-3.sign.crt:/certs/sign.crt:ro
       - ./certs/scrutineer-3.sign.key:/certs/sign.key:ro
+      - ./certs/public:/certs/public:ro
 
 networks:
   identity-net:
