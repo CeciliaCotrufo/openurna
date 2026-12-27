@@ -1,9 +1,9 @@
 package it.poliba.openurna.core.crypto;
 
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-
 import static it.poliba.openurna.core.crypto.GroupParameters.G;
 import static it.poliba.openurna.core.crypto.GroupParameters.P;
 import static it.poliba.openurna.core.crypto.GroupParameters.Q;
@@ -21,6 +21,15 @@ public final class KeyGeneration {
     /** Commitments of one node: one element of the group for each coefficient. */
     public static boolean areValidCommitments(List<BigInteger> commitments, int threshold) {
         return commitments.size() == threshold && commitments.stream().allMatch(GroupParameters::isInSubgroup);
+    }
+
+    /** Checks that a node knows the secret behind its first commitment (Schnorr). */
+    public static boolean isValidProof(SecretProof proof, String electionId, String attemptId, int scrutineerIndex,
+                                       List<BigInteger> commitments) {
+        List<BigInteger> elements = new ArrayList<>(commitments);
+        elements.add(BallotVerifier.commitment(G, proof.response(), commitments.getFirst(), proof.challenge()));
+        return proof.challenge().equals(
+                ProofChallenges.keyGeneration(electionId, attemptId, scrutineerIndex, elements));
     }
 
     /**

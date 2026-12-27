@@ -97,6 +97,27 @@ class KeyGenerationTest {
     }
 
     @Test
+    void everyNodeProvesThatItKnowsItsSecret() {
+        SecretProof proof = nodes.getFirst().prove("demo", "attempt-1", 1);
+        assertTrue(KeyGeneration.isValidProof(proof, "demo", "attempt-1", 1, commitments.get(0)));
+        assertFalse(KeyGeneration.isValidProof(proof, "other", "attempt-1", 1, commitments.get(0)));
+        assertFalse(KeyGeneration.isValidProof(proof, "demo", "attempt-2", 1, commitments.get(0)));
+        assertFalse(KeyGeneration.isValidProof(proof, "demo", "attempt-1", 2, commitments.get(0)));
+    }
+
+    @Test
+    void aCommitmentToAnUnknownSecretIsFound() {
+        // The last node chooses its commitment so that the election key is g^2, which it can decrypt
+        BigInteger others = commitments.get(0).getFirst().multiply(commitments.get(1).getFirst()).mod(P);
+        BigInteger rogue = G.pow(2).multiply(others.modInverse(P)).mod(P);
+        List<BigInteger> forged = List.of(rogue, commitments.get(2).getLast());
+        assertEquals(G.pow(2).mod(P), KeyGeneration.electionKey(List.of(commitments.get(0), commitments.get(1), forged)));
+
+        SecretProof proof = nodes.getLast().prove("demo", "attempt-1", 3);
+        assertFalse(KeyGeneration.isValidProof(proof, "demo", "attempt-1", 3, forged));
+    }
+
+    @Test
     void theSecretIsNeverWrittenOrSent() {
         assertEquals("SecretPolynomial[...]", nodes.getFirst().toString());
         assertThrows(IllegalArgumentException.class, () -> nodes.getFirst().shareFor(0));

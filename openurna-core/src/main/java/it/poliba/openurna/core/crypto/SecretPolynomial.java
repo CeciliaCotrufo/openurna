@@ -1,9 +1,9 @@
 package it.poliba.openurna.core.crypto;
 
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
-
 import static it.poliba.openurna.core.crypto.GroupParameters.G;
 import static it.poliba.openurna.core.crypto.GroupParameters.P;
 import static it.poliba.openurna.core.crypto.GroupParameters.Q;
@@ -45,6 +45,19 @@ public final class SecretPolynomial {
             value = value.multiply(x).add(coefficient).mod(Q);
         }
         return value;
+    }
+
+    /**
+     * Proves that this node knows its secret, without revealing it. The proof is valid only for
+     * this node and this attempt, so nobody can copy it.
+     */
+    public SecretProof prove(String electionId, String attemptId, int scrutineerIndex) {
+        BigInteger u = RandomExponent.next();
+        List<BigInteger> elements = new ArrayList<>(commitments());
+        elements.add(G.modPow(u, P));
+        BigInteger challenge = ProofChallenges.keyGeneration(electionId, attemptId, scrutineerIndex, elements);
+        BigInteger response = u.subtract(challenge.multiply(coefficients.getFirst())).mod(Q);
+        return new SecretProof(challenge, response);
     }
 
     @Override
