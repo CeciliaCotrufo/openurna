@@ -90,6 +90,8 @@ services:
       - ./certs/ca.crt:/certs/ca.crt:ro
       - ./certs/identity-server.crt:/certs/node.crt:ro
       - ./certs/identity-server.key:/certs/node.key:ro
+      - ./certs/identity-server.sign.crt:/certs/sign.crt:ro
+      - ./certs/identity-server.sign.key:/certs/sign.key:ro
     depends_on:
       identity-db:
         condition: service_healthy
@@ -116,6 +118,8 @@ services:
       - ./certs/ca.crt:/certs/ca.crt:ro
       - ./certs/ballot-box-1.crt:/certs/node.crt:ro
       - ./certs/ballot-box-1.key:/certs/node.key:ro
+      - ./certs/ballot-box-1.sign.crt:/certs/sign.crt:ro
+      - ./certs/ballot-box-1.sign.key:/certs/sign.key:ro
 
   ballot-box-2:
     <<: *ballot-box
@@ -123,6 +127,8 @@ services:
       - ./certs/ca.crt:/certs/ca.crt:ro
       - ./certs/ballot-box-2.crt:/certs/node.crt:ro
       - ./certs/ballot-box-2.key:/certs/node.key:ro
+      - ./certs/ballot-box-2.sign.crt:/certs/sign.crt:ro
+      - ./certs/ballot-box-2.sign.key:/certs/sign.key:ro
 
   haproxy:
     image: haproxy:lts
@@ -146,6 +152,10 @@ services:
       SERVER_PORT: 8087
     ports:
       - "8087:8087"
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/voting-app.crt:/certs/node.crt:ro
+      - ./certs/voting-app.key:/certs/node.key:ro
     networks: [app-net]
     restart: unless-stopped
 
@@ -164,6 +174,14 @@ services:
       SCRUTINEER_URLS: http://scrutineer-1:8084,http://scrutineer-2:8084,http://scrutineer-3:8084
     ports:
       - "8088:8088"
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/commission-panel.crt:/certs/node.crt:ro
+      - ./certs/commission-panel.key:/certs/node.key:ro
+      - ./certs/commission-panel.sign.crt:/certs/sign.crt:ro
+      - ./certs/commission-panel.sign.key:/certs/sign.key:ro
+      - ./certs/ballot-box-1.sign.crt:/certs/ballot-box-1.sign.crt:ro
+      - ./certs/ballot-box-2.sign.crt:/certs/ballot-box-2.sign.crt:ro
     networks: [panel-net, board-net]
     restart: unless-stopped
 
@@ -202,6 +220,8 @@ services:
       - ./certs/ca.crt:/certs/ca.crt:ro
       - ./certs/bulletin-board.crt:/certs/node.crt:ro
       - ./certs/bulletin-board.key:/certs/node.key:ro
+      - ./certs/bulletin-board.sign.crt:/certs/sign.crt:ro
+      - ./certs/bulletin-board.sign.key:/certs/sign.key:ro
     depends_on:
       bulletin-db:
         condition: service_healthy
@@ -221,6 +241,8 @@ services:
       - ./certs/ca.crt:/certs/ca.crt:ro
       - ./certs/scrutineer-1.crt:/certs/node.crt:ro
       - ./certs/scrutineer-1.key:/certs/node.key:ro
+      - ./certs/scrutineer-1.sign.crt:/certs/sign.crt:ro
+      - ./certs/scrutineer-1.sign.key:/certs/sign.key:ro
 
   scrutineer-2:
     <<: *scrutineer-node
@@ -235,6 +257,8 @@ services:
       - ./certs/ca.crt:/certs/ca.crt:ro
       - ./certs/scrutineer-2.crt:/certs/node.crt:ro
       - ./certs/scrutineer-2.key:/certs/node.key:ro
+      - ./certs/scrutineer-2.sign.crt:/certs/sign.crt:ro
+      - ./certs/scrutineer-2.sign.key:/certs/sign.key:ro
 
   scrutineer-3:
     <<: *scrutineer-node
@@ -249,6 +273,8 @@ services:
       - ./certs/ca.crt:/certs/ca.crt:ro
       - ./certs/scrutineer-3.crt:/certs/node.crt:ro
       - ./certs/scrutineer-3.key:/certs/node.key:ro
+      - ./certs/scrutineer-3.sign.crt:/certs/sign.crt:ro
+      - ./certs/scrutineer-3.sign.key:/certs/sign.key:ro
 
 networks:
   identity-net:
