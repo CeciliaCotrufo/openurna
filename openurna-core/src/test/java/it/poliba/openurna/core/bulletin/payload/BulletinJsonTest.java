@@ -88,6 +88,19 @@ class BulletinJsonTest {
     }
 
     @Test
+    void completeConfigContainsTheScrutineers() {
+        ScrutineerKey scrutineer = new ScrutineerKey(1, GroupParameters.G, List.of(GroupParameters.G), "PEM");
+        ConfigPayload config = ConfigPayload.complete(CONFIG, new byte[] {1, 2, 3},
+                new ElectionKeys(GroupParameters.G, 1, List.of(scrutineer)));
+
+        assertTrue(json(config).matches(".*\"threshold\":1,\"scrutineers\":\\[\\{\"index\":1,"
+                + "\"verificationKey\":\"[0-9a-f]{1024}\",\"commitments\":\\[\"[0-9a-f]{1024}\"],"
+                + "\"certificate\":\"PEM\"}]}"), json(config));
+        assertEquals(List.of(scrutineer),
+                BulletinJson.read(BulletinJson.write(config), ConfigPayload.class).scrutineers());
+    }
+
+    @Test
     void otherContentsHaveTheAgreedFormat() {
         assertEquals("{\"electionId\":\"demo-2026\",\"phase\":\"OPEN\"}",
                 json(new PhaseChangePayload("demo-2026", ElectionPhase.OPEN)));

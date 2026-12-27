@@ -1,12 +1,15 @@
 package it.poliba.openurna.commission;
 
+import it.poliba.openurna.commission.nodes.KeyGenerationService;
 import it.poliba.openurna.core.bulletin.EntryType;
 import it.poliba.openurna.core.bulletin.client.BulletinBoard;
 import it.poliba.openurna.core.bulletin.client.BulletinBoardException;
 import it.poliba.openurna.core.bulletin.payload.BulletinJson;
 import it.poliba.openurna.core.bulletin.client.PublishedElection;
 import it.poliba.openurna.core.bulletin.payload.ConfigPayload;
+import it.poliba.openurna.core.bulletin.payload.ElectionKeys;
 import it.poliba.openurna.core.bulletin.payload.PhaseChangePayload;
+import it.poliba.openurna.core.bulletin.payload.ScrutineerKey;
 import it.poliba.openurna.core.election.ElectionConfig;
 import it.poliba.openurna.core.election.ElectionPhase;
 import it.poliba.openurna.core.election.ElectoralList;
@@ -25,6 +28,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
+import static it.poliba.openurna.core.crypto.GroupParameters.G;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -51,6 +55,7 @@ class BulletinElectionBoardTest {
             List.of(new ElectoralList("lista-1", "Lista A", List.of())), 1,
             Instant.parse("2027-03-01T08:00:00Z"), Instant.parse("2027-03-02T18:00:00Z"), "LIST_PLURALITY");
     private static final byte[] TOKEN_KEY = {1, 2, 3};
+    private static final ElectionKeys KEYS = new ElectionKeys(G, 1, List.of(new ScrutineerKey(1, G, List.of(G), null)));
 
     @Autowired
     private MockMvc mvc;
@@ -60,10 +65,13 @@ class BulletinElectionBoardTest {
     private BulletinBoard board;
     @MockitoBean
     private TokenKeyClient tokenKeys;
+    @MockitoBean
+    private KeyGenerationService keyGeneration;
 
     @BeforeEach
     void draftIsReady() {
         when(tokenKeys.tokenKey("demo-2026")).thenReturn(TOKEN_KEY);
+        when(keyGeneration.keys("demo-2026")).thenReturn(KEYS);
         service.configure(CONFIG);
     }
 
@@ -74,11 +82,11 @@ class BulletinElectionBoardTest {
     }
 
     @Test
-    void configIsPublishedWithTheTokenKey() throws Exception {
+    void configIsPublishedWithAllTheKeys() throws Exception {
         send("/configuration/publish", null);
 
         verify(board).publish(eq(EntryType.CONFIG), argThat(
-                payload -> Arrays.equals(BulletinJson.write(new ConfigPayload(CONFIG, TOKEN_KEY, null)),
+                payload -> Arrays.equals(BulletinJson.write(ConfigPayload.complete(CONFIG, TOKEN_KEY, KEYS)),
                         BulletinJson.write(payload))));
     }
 

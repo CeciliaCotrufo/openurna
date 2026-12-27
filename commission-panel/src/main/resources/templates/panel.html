@@ -26,7 +26,23 @@
     <section th:if="${!published}">
         <p><a class="button" th:href="@{/configuration}"
               th:text="${election == null} ? 'Configura l\'elezione' : 'Modifica'"></a></p>
-        <form th:if="${election}" th:action="@{/configuration/publish}" method="post">
+
+        <th:block th:if="${election}">
+            <h2>Chiave dell'elezione</h2>
+            <p>Gli scrutatori creano la chiave insieme. Nessuno conosce quella privata per intero.</p>
+            <dl>
+                <th:block th:each="node : ${nodes}">
+                    <dt th:text="'Scrutatore ' + ${node.index()}"></dt>
+                    <dd th:text="#{${'node.' + node.status()}}"></dd>
+                </th:block>
+            </dl>
+            <form th:if="${canCreateKey}" th:action="@{/key}" method="post">
+                <button>Crea la chiave</button>
+            </form>
+            <p th:if="${!keyReady}"><small>La configurazione si pubblica quando tutti gli scrutatori hanno la chiave.</small></p>
+        </th:block>
+
+        <form th:if="${keyReady}" th:action="@{/configuration/publish}" method="post">
             <label><input type="checkbox" required> Ho controllato i dati: dopo non si possono modificare.</label>
             <button>Pubblica la configurazione</button>
         </form>

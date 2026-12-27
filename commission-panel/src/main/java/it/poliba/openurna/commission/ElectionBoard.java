@@ -1,5 +1,6 @@
 package it.poliba.openurna.commission;
 
+import it.poliba.openurna.core.bulletin.payload.ElectionKeys;
 import it.poliba.openurna.core.election.Election;
 import it.poliba.openurna.core.election.ElectionConfig;
 import it.poliba.openurna.core.election.ElectionPhase;
@@ -15,8 +16,8 @@ public interface ElectionBoard {
     /** Rebuilds the election from CONFIG and the last PHASE_CHANGE; empty if CONFIG is missing. */
     Optional<Election> current();
 
-    /** Writes the CONFIG entry. */
-    void publishConfig(ElectionConfig config);
+    /** Writes the CONFIG entry, with the keys created by the scrutineer nodes. */
+    void publishConfig(ElectionConfig config, ElectionKeys keys);
 
     /** Writes a PHASE_CHANGE entry. */
     void publishPhaseChange(String electionId, ElectionPhase phase);
