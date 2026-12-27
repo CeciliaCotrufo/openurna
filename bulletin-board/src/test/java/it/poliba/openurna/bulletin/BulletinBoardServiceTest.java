@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-
+import java.util.ArrayList;
 import javax.sql.DataSource;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
@@ -198,6 +198,26 @@ class BulletinBoardServiceTest {
         append(EntryType.PARTIAL_DECRYPTION, partial);
         // Same sender: a node cannot publish a second partial decryption
         assertConflict(EntryType.PARTIAL_DECRYPTION, new PartialDecryptionPayload(ELECTION, 2, sealHash, List.of()));
+    }
+
+    @Test
+    void theObserversReceiveOnlyTheNewEntries() {
+        List<EntryRecord> received = new ArrayList<>();
+        EntryObserver broken = entry -> {
+            throw new IllegalStateException("broken observer");
+        };
+        EntryObserver observer = received::add;
+        board.attach(broken);
+        board.attach(observer);
+        openElection();
+        append(EntryType.VOTE, vote(1, 1));
+        append(EntryType.VOTE, vote(1, 1));
+        assertConflict(EntryType.VOTE, vote(1, 2));
+        assertEquals(board.page(0, 100), received);
+
+        board.detach(observer);
+        append(EntryType.VOTE, vote(2, 1));
+        assertEquals(3, received.size());
     }
 
     @Test

@@ -8,7 +8,10 @@ import it.poliba.openurna.core.crypto.Signer;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
@@ -16,9 +19,14 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 
-/** Logic layer of the bulletin board: adds signed and chained entries, and reads them. */
+/**
+ * Logic layer of the bulletin board: adds signed and chained entries, and reads them. The
+ * observers receive every new entry after it is saved.
+ */
 @Service
-public class BulletinBoardService {
+public class BulletinBoardService implements EntrySubject {
+
+    private static final Logger LOG = LoggerFactory.getLogger(BulletinBoardService.class);
 
     static final int MAX_PAGE = 100;
 
@@ -27,6 +35,7 @@ public class BulletinBoardService {
     private final TransactionTemplate transactions;
     private final Signer signer;
     private final Clock clock;
+    private final List<EntryObserver> observers = new CopyOnWriteArrayList<>();
 
     public BulletinBoardService(EntryRepository repository, EntryRules rules, TransactionTemplate transactions,
                                 Signer signer, Clock clock) {
@@ -49,8 +58,9 @@ public class BulletinBoardService {
     public EntryRecord append(EntryType type, byte[] json, String sender, String senderSignature) {
         String payloadJson = decode(json);
         EntryContent content = EntryContent.read(type, json);
+        AtomicBoolean isNew = new AtomicBoolean();
         try {
-            return transactions.execute(status -> {
+            EntryRecord published = transactions.execute(status -> {
                 repository.lockBoard();
                 Optional<EntryRecord> existing = existingEntry(type, payloadJson, content);
                 if (existing.isPresent()) {
@@ -60,10 +70,37 @@ public class BulletinBoardService {
                 PayloadEntry entry = (PayloadEntry) EntryFactory.forType(type, signer, clock)
                         .create(payloadJson, sender, senderSignature, repository.last().orElse(null));
                 repository.insert(entry.toRecord(), content.electionId(), content.tokenId(), content.receiptHash());
+                isNew.set(true);
                 return entry.toRecord();
             });
+            if (isNew.get()) {
+                notifyObservers(published);
+            }
+            return published;
         } catch (DuplicateKeyException e) {
             throw new EntryConflictException("The board already contains this entry");
+        }
+    }
+
+    @Override
+    public void attach(EntryObserver observer) {
+        observers.add(observer);
+    }
+
+    @Override
+    public void detach(EntryObserver observer) {
+        observers.remove(observer);
+    }
+
+    /** The entry is already public: an observer with a problem must not make the request fail. */
+    @Override
+    public void notifyObservers(EntryRecord entry) {
+        for (EntryObserver observer : observers) {
+            try {
+                observer.onNewEntry(entry);
+            } catch (RuntimeException e) {
+                LOG.warn("An observer did not receive entry {}", entry.sequence(), e);
+            }
         }
     }
 
