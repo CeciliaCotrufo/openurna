@@ -234,6 +234,7 @@ services:
       <<: *scrutineer-env
       SCRUTINEER_INDEX: 1
       SCRUTINEER_KEY_PASSWORD: ${SCRUTINEER_1_KEY_PASSWORD}
+      SCRUTINEER_PASSWORD: ${SCRUTINEER_1_PASSWORD}
     ports:
       - "8084:8084"
     volumes:
@@ -250,6 +251,7 @@ services:
       <<: *scrutineer-env
       SCRUTINEER_INDEX: 2
       SCRUTINEER_KEY_PASSWORD: ${SCRUTINEER_2_KEY_PASSWORD}
+      SCRUTINEER_PASSWORD: ${SCRUTINEER_2_PASSWORD}
     ports:
       - "8085:8084"
     volumes:
@@ -266,6 +268,7 @@ services:
       <<: *scrutineer-env
       SCRUTINEER_INDEX: 3
       SCRUTINEER_KEY_PASSWORD: ${SCRUTINEER_3_KEY_PASSWORD}
+      SCRUTINEER_PASSWORD: ${SCRUTINEER_3_PASSWORD}
     ports:
       - "8086:8084"
     volumes:
