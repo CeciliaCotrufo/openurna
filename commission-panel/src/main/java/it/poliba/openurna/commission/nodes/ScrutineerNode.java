@@ -3,6 +3,7 @@ package it.poliba.openurna.commission.nodes;
 import it.poliba.openurna.core.bulletin.payload.BulletinJson;
 import it.poliba.openurna.core.bulletin.payload.DkgPublicPayload;
 import it.poliba.openurna.core.bulletin.payload.ScrutineerKey;
+import it.poliba.openurna.core.bulletin.payload.SealHashPayload;
 import tools.jackson.core.JacksonException;
 
 import java.io.IOException;
@@ -13,6 +14,7 @@ import java.net.http.HttpResponse;
 import java.security.GeneralSecurityException;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
+import java.util.Optional;
 
 /**
  * Client of the REST API of one scrutineer node. The panel reads only public data: the
@@ -22,10 +24,13 @@ public class ScrutineerNode {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
 
-    private record DkgRequest(String electionId, int threshold) {
+    private record DkgRequest(String electionId, int threshold, String attemptId) {
     }
 
     private record DkgAnswer(DkgStatus status) {
+    }
+
+    private record DecryptionAnswer(DecryptionStatus status) {
     }
 
     /** Public data read from a node, with the certificate of the key that signed them. */
@@ -58,13 +63,14 @@ public class ScrutineerNode {
         return index;
     }
 
-    void startDkg(String electionId, int threshold) {
+    /** @param attemptId the same on all the nodes, so they never mix the messages of two attempts */
+    void startDkg(String electionId, int threshold, String attemptId) {
         int status = send(request("/dkg")
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofByteArray(
-                        BulletinJson.write(new DkgRequest(electionId, threshold))))).statusCode();
+                        BulletinJson.write(new DkgRequest(electionId, threshold, attemptId))))).statusCode();
         if (status == 409) {
-            throw new NodeException("Lo scrutatore " + index + " ha già una chiave per questa elezione.");
+            throw new NodeException("Lo scrutatore " + index + " ha già una chiave definitiva o ne sta creando un'altra.");
         }
         requireSuccess(status);
     }
@@ -72,11 +78,23 @@ public class ScrutineerNode {
     DkgStatus dkgStatus(String electionId) {
         HttpResponse<byte[]> response = send(request("/dkg/" + electionId).GET());
         requireSuccess(response.statusCode());
-        DkgStatus status = read(response.body(), DkgAnswer.class).status();
-        if (status == null) {
-            throw wrongAnswer(null);
+        return required(read(response.body(), DkgAnswer.class).status());
+    }
+
+    DecryptionStatus decryptionStatus(String electionId) {
+        HttpResponse<byte[]> response = send(request("/decryption/" + electionId).GET());
+        requireSuccess(response.statusCode());
+        return required(read(response.body(), DecryptionAnswer.class).status());
+    }
+
+    /** Hash of the SEAL entry in the copy of the node; empty if the node has not received it yet. */
+    Optional<SealHashPayload> seal(String electionId) {
+        HttpResponse<byte[]> response = send(request("/seal/" + electionId).GET());
+        if (response.statusCode() == 404) {
+            return Optional.empty();
         }
-        return status;
+        requireSuccess(response.statusCode());
+        return Optional.of(open(read(response.body(), SignedAnswer.class), SealHashPayload.class));
     }
 
     SignedKey publicKey(String electionId) {
@@ -87,6 +105,13 @@ public class ScrutineerNode {
         requireSuccess(response.statusCode());
         SignedAnswer answer = read(response.body(), SignedAnswer.class);
         return new SignedKey(open(answer, DkgPublicPayload.class), answer.certificate());
+    }
+
+    private <T> T required(T status) {
+        if (status == null) {
+            throw wrongAnswer(null);
+        }
+        return status;
     }
 
     private <T> T open(SignedAnswer answer, Class<T> type) {

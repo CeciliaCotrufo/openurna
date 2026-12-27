@@ -15,6 +15,8 @@ import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.security.PrivateKey;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -24,9 +26,8 @@ public final class HttpBulletinBoard implements BulletinBoard {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
-    /** The fields of an entry used here. The board returns the content as Base64 bytes. */
-    private record Entry(long sequence, byte[] payload) {
-    }
+    /** Entries asked with one request; the board may return fewer. */
+    private static final int PAGE = 100;
 
     private final HttpClient http;
     private final String address;
@@ -69,15 +70,38 @@ public final class HttpBulletinBoard implements BulletinBoard {
         return latest(EntryType.CONFIG).map(entry -> {
             ElectionPhase phase = latest(EntryType.PHASE_CHANGE)
                     .filter(change -> change.sequence() > entry.sequence())
-                    .map(change -> read(change.payload(), PhaseChangePayload.class).phase())
+                    .map(change -> change.read(PhaseChangePayload.class).phase())
                     .orElse(ElectionPhase.CONFIGURING);
-            return new PublishedElection(read(entry.payload(), ConfigPayload.class), phase);
+            return new PublishedElection(entry.read(ConfigPayload.class), phase);
         });
     }
 
-    private Optional<Entry> latest(EntryType type) {
+    @Override
+    public Optional<BoardEntry> latest(EntryType type) {
         HttpResponse<byte[]> response = send(request("/entries/latest?type=" + type).GET());
-        return response.statusCode() == 200 ? Optional.of(read(response.body(), Entry.class)) : Optional.empty();
+        return response.statusCode() == 200 ? Optional.of(read(response.body(), BoardEntry.class)) : Optional.empty();
+    }
+
+    /** Asks one page after the other, until the board has nothing more. */
+    @Override
+    public List<BoardEntry> entriesFrom(long sequence) {
+        List<BoardEntry> entries = new ArrayList<>();
+        long next = sequence;
+        while (true) {
+            HttpResponse<byte[]> response = send(request("/entries?from=" + next + "&limit=" + PAGE).GET());
+            if (response.statusCode() != 200) {
+                return entries;
+            }
+            BoardEntry[] page = read(response.body(), BoardEntry[].class);
+            if (page.length == 0) {
+                return entries;
+            }
+            if (page[0].sequence() != next) {
+                throw BulletinBoardException.unavailable("entry " + next + " is missing", null);
+            }
+            entries.addAll(List.of(page));
+            next = page[page.length - 1].sequence() + 1;
+        }
     }
 
     private HttpRequest.Builder request(String path) {

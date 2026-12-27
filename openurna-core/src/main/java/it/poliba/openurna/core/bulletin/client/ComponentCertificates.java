@@ -26,7 +26,8 @@ import java.security.spec.PKCS8EncodedKeySpec;
 
 /**
  * Files created by {@code generate-certs.sh} for one component: {@code ca.crt},
- * {@code node.crt} and {@code node.key} for TLS, {@code sign.key} for the entries.
+ * {@code node.crt} and {@code node.key} for TLS, {@code sign.key} and {@code sign.crt} for
+ * the signatures.
  */
 public final class ComponentCertificates {
 
@@ -80,6 +81,44 @@ public final class ComponentCertificates {
             throw new IllegalStateException("Invalid authority certificate in " + folder, e);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Name of this component in the certificate of its signing key, for example {@code ballot-box-1}. */
+    public String signerName() {
+        try {
+            String subject = certificate("sign.crt").getSubjectX500Principal().getName();
+            if (!subject.startsWith("CN=") || subject.contains(",")) {
+                throw new GeneralSecurityException("Unexpected subject: " + subject);
+            }
+            return subject.substring("CN=".length());
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Invalid signing certificate in " + folder, e);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Signing certificate of another component, copied in this folder as {@code <name>.sign.crt}. */
+    public X509Certificate signingCertificate(String component) {
+        try {
+            X509Certificate certificate = certificate(component + ".sign.crt");
+            requireIssuedTo(certificate, component, authority());
+            return certificate;
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Invalid signing certificate of " + component, e);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** @throws GeneralSecurityException if our authority did not give this certificate to the component */
+    public static void requireIssuedTo(X509Certificate certificate, String component, X509Certificate authority)
+            throws GeneralSecurityException {
+        certificate.verify(authority.getPublicKey());
+        certificate.checkValidity();
+        if (!certificate.getSubjectX500Principal().getName().equals("CN=" + component)) {
+            throw new GeneralSecurityException("The certificate belongs to another component");
         }
     }
 

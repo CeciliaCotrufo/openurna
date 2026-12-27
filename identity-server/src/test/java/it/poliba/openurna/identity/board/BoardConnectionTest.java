@@ -9,6 +9,7 @@ import it.poliba.openurna.core.bulletin.payload.IssuedCountPayload;
 import it.poliba.openurna.core.election.ElectionConfig;
 import it.poliba.openurna.core.election.ElectionPhase;
 import it.poliba.openurna.core.election.ElectoralList;
+import it.poliba.openurna.identity.ElectionNotPublishedException;
 import it.poliba.openurna.identity.token.IssuedTokenRepository;
 import it.poliba.openurna.identity.token.TokenRefusedException;
 import org.junit.jupiter.api.Test;
@@ -17,7 +18,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -67,6 +70,17 @@ class BoardConnectionTest {
         phase.readPhase();
 
         assertTrue(phase.isOpen(ID));
+    }
+
+    @Test
+    void electorateComesFromThePublishedElection() {
+        assertThrows(ElectionNotPublishedException.class,
+                () -> new PublishedElectorate(phase, ID).departments());
+
+        readPhase(ElectionPhase.CONFIGURING);
+        assertEquals(Set.of("DEI"), new PublishedElectorate(phase, ID).departments());
+        assertThrows(ElectionNotPublishedException.class,
+                () -> new PublishedElectorate(phase, "other").departments());
     }
 
     private void readPhase(ElectionPhase current) {

@@ -1,6 +1,5 @@
 package it.poliba.openurna.identity;
 
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
@@ -13,7 +12,6 @@ import org.springframework.stereotype.Service;
  * that belongs to the token issuing step.
  */
 @Service
-@EnableConfigurationProperties(ElectorateCriteria.class)
 public class EligibilityService {
 
     private static final String ACTIVE = "active";
@@ -31,6 +29,7 @@ public class EligibilityService {
      *
      * @param session the authenticated session created by Spring Security
      * @return {@code true} if the student is enrolled and belongs to an admitted department
+     * @throws ElectionNotPublishedException if the electorate is not known yet
      */
     public boolean isEligible(Authentication session) {
         VoterAttributes voter = identityProvider.getVoterAttributes(session);

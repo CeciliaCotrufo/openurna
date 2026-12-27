@@ -1,6 +1,7 @@
 package it.poliba.openurna.scrutineer.dkg;
 
 import it.poliba.openurna.core.bulletin.EntryType;
+import it.poliba.openurna.core.bulletin.client.BoardEntry;
 import it.poliba.openurna.core.bulletin.client.BulletinBoard;
 import it.poliba.openurna.core.bulletin.client.PublishedElection;
 import it.poliba.openurna.core.bulletin.payload.DkgMessage;
@@ -57,6 +58,16 @@ class DkgServiceTest {
         @Override
         public Optional<PublishedElection> currentElection() {
             return Optional.empty();
+        }
+
+        @Override
+        public Optional<BoardEntry> latest(EntryType type) {
+            return Optional.empty();
+        }
+
+        @Override
+        public List<BoardEntry> entriesFrom(long sequence) {
+            return List.of();
         }
     };
 

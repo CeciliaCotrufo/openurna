@@ -4,6 +4,7 @@ import it.poliba.openurna.core.bulletin.payload.ElectionKeys;
 import it.poliba.openurna.core.election.Election;
 import it.poliba.openurna.core.election.ElectionConfig;
 import it.poliba.openurna.core.election.ElectionPhase;
+import it.poliba.openurna.core.tally.ElectionResult;
 
 import java.util.Optional;
 
@@ -21,4 +22,10 @@ public interface ElectionBoard {
 
     /** Writes a PHASE_CHANGE entry. */
     void publishPhaseChange(String electionId, ElectionPhase phase);
+
+    /** Writes the RESULT entry. */
+    void publishResult(String electionId, ElectionResult result);
+
+    /** The published result; empty before the end of the tally. */
+    Optional<ElectionResult> result(String electionId);
 }
