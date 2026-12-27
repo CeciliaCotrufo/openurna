@@ -54,4 +54,4 @@ class KeycloakOidcAdapterTest {
         Authentication session = new TestingAuthenticationToken("m.rossi", null);
         assertThrows(IllegalStateException.class, () -> adapter.getVoterAttributes(session));
     }
-}
+}

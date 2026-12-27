@@ -45,4 +45,4 @@ public class KeycloakOidcAdapter implements IdentityProvider {
     private static boolean isMissing(String value) {
         return value == null || value.isBlank();
     }
-}
+}

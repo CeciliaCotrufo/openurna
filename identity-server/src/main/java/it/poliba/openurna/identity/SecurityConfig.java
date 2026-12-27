@@ -106,4 +106,4 @@ public class SecurityConfig {
                 new OidcIdTokenValidator(registration),
                 new JwtIssuerValidator(issuer));
     }
-}
+}

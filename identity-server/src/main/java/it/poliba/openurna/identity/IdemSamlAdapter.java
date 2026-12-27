@@ -46,4 +46,4 @@ public class IdemSamlAdapter implements IdentityProvider {
     private static boolean isMissing(Object value) {
         return value == null || value.toString().isBlank();
     }
-}
+}

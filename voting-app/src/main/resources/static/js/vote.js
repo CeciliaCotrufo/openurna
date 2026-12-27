@@ -61,7 +61,8 @@ function message(error) {
         return refusal(error);
     }
     if (error instanceof EncryptionNotAvailable) {
-        return "L'invio del voto non è ancora disponibile. La tua scheda resta in questo browser.";
+        return "La chiave dell'elezione manca o non è valida: il voto non è stato inviato e non perdi la scheda. "
+            + "Avvisa la commissione elettorale.";
     }
     if (error.status === 401) {
         return "La sessione è scaduta: ricarica la pagina e accedi di nuovo.";
