@@ -40,10 +40,10 @@ public class DkgService {
         if (request.threshold() != majority()) {
             throw new DkgException(HttpStatus.BAD_REQUEST, "The threshold must be " + majority());
         }
+        if (current != null && current.hasId(request.attemptId())) {
+            return;
+        }
         if (current != null && current.status() == DkgStatus.RUNNING) {
-            if (current.hasId(request.attemptId())) {
-                return;
-            }
             throw new DkgException(HttpStatus.CONFLICT, "Another attempt is running");
         }
         if (isPublished(request.electionId())) {
