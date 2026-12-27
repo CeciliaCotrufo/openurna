@@ -88,6 +88,6 @@ class EntryControllerTest {
     void localSenderOfAPartialDecryptionIsTheNode() {
         byte[] json = BulletinJson.write(new PartialDecryptionPayload("demo-2026", 2, "hash", List.of()));
         assertEquals("scrutineer-2",
-                new LocalSenderAuthenticator().authenticate(EntryType.PARTIAL_DECRYPTION, json, null).name());
+                new LocalSenderAuthenticator().authenticate(null, EntryType.PARTIAL_DECRYPTION, json, null).name());
     }
 }

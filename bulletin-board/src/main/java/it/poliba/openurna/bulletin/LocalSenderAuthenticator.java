@@ -10,7 +10,7 @@ import it.poliba.openurna.core.bulletin.payload.PartialDecryptionPayload;
 class LocalSenderAuthenticator implements SenderAuthenticator {
 
     @Override
-    public AuthenticatedSender authenticate(EntryType type, byte[] json, String signature) {
+    public AuthenticatedSender authenticate(String caller, EntryType type, byte[] json, String signature) {
         String name = switch (type) {
             case CONFIG, PHASE_CHANGE, RESULT -> "commission-panel";
             case VOTE, SEAL -> "ballot-box-1";

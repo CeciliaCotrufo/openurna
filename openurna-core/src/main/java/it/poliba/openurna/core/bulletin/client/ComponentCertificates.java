@@ -87,16 +87,25 @@ public final class ComponentCertificates {
     /** Name of this component in the certificate of its signing key, for example {@code ballot-box-1}. */
     public String signerName() {
         try {
-            String subject = certificate("sign.crt").getSubjectX500Principal().getName();
-            if (!subject.startsWith("CN=") || subject.contains(",")) {
-                throw new GeneralSecurityException("Unexpected subject: " + subject);
-            }
-            return subject.substring("CN=".length());
+            return componentName(certificate("sign.crt"));
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("Invalid signing certificate in " + folder, e);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /**
+     * Name of the component that owns a certificate.
+     *
+     * @throws GeneralSecurityException if the subject is not only a name, as in our certificates
+     */
+    public static String componentName(X509Certificate certificate) throws GeneralSecurityException {
+        String subject = certificate.getSubjectX500Principal().getName();
+        if (!subject.startsWith("CN=") || subject.contains(",")) {
+            throw new GeneralSecurityException("Unexpected subject: " + subject);
+        }
+        return subject.substring("CN=".length());
     }
 
     /** Signing certificate of another component, copied in this folder as {@code <name>.sign.crt}. */
