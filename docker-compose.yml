@@ -213,6 +213,7 @@ services:
       SPRING_DATASOURCE_USERNAME: bulletin_app
       SPRING_DATASOURCE_PASSWORD: ${BULLETIN_APP_PASSWORD}
       BOARD_INSECURE: ${BOARD_INSECURE:-false}
+      SCRUTINEER_URLS: http://scrutineer-1:8084,http://scrutineer-2:8084,http://scrutineer-3:8084
     ports:
       - "8083:8083"
     volumes:

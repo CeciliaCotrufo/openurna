@@ -123,6 +123,9 @@ class DkgServiceTest {
         startAll("attempt-1");
         results();
         BigInteger first = keys().electionKey();
+        startAll("attempt-1");
+        assertEquals(first, keys().electionKey());
+
         startAll("attempt-2");
         results();
         assertFalse(first.equals(keys().electionKey()));

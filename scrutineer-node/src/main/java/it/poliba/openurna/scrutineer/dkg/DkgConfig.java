@@ -61,11 +61,10 @@ class DkgConfig {
     @Bean
     DkgService dkgService(@Value("${openurna.scrutineer.index}") int index,
                           @Value("${openurna.scrutineers}") List<String> addresses,
-                          KeyShareStore keys, BulletinBoard board) {
+                          KeyShareStore keys, BulletinBoard board, HttpClient http) {
         if (index < 1 || index > addresses.size()) {
             throw new IllegalArgumentException("The index of the scrutineer must be between 1 and " + addresses.size());
         }
-        HttpClient http = httpClient();
         List<OtherNode> others = new ArrayList<>();
         for (int i = 1; i <= addresses.size(); i++) {
             if (i != index) {
@@ -75,7 +74,9 @@ class DkgConfig {
         return new DkgService(index, others, keys, board, TIMEOUT);
     }
 
-    private HttpClient httpClient() {
+    /** Used for the requests to the other nodes and to read the board. */
+    @Bean
+    HttpClient httpClient() {
         HttpClient.Builder http = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(2));
