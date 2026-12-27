@@ -1,0 +1,84 @@
+body {
+    margin: 0;
+    color: #1a1a1a;
+    background: #fafafa;
+    font: 1rem/1.5 system-ui, sans-serif;
+}
+
+header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #ccc;
+    background: #fff;
+    font-weight: 600;
+}
+
+main {
+    max-width: 42rem;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+
+dl {
+    display: grid;
+    grid-template-columns: 12rem 1fr;
+    gap: .4rem 1rem;
+}
+
+dt {
+    color: #555;
+}
+
+dd {
+    margin: 0;
+}
+
+.hash {
+    font-family: monospace;
+    overflow-wrap: anywhere;
+}
+
+.problem {
+    padding: .75rem 1rem;
+    border: 1px solid #f1a9a9;
+    border-radius: 4px;
+    color: #8a1c1c;
+    background: #fff0f0;
+}
+
+ul.problem {
+    padding-left: 2rem;
+}
+
+label {
+    display: block;
+    margin-bottom: .3rem;
+}
+
+input,
+button {
+    padding: .6rem 1rem;
+    border-radius: 4px;
+    font: inherit;
+}
+
+input {
+    border: 1px solid #767676;
+}
+
+button {
+    border: 0;
+    color: #fff;
+    background: #17502e;
+    cursor: pointer;
+}
+
+button:disabled {
+    background: #767676;
+    cursor: default;
+}
+
+@media (max-width: 32rem) {
+    dl {
+        grid-template-columns: 1fr;
+    }
+}

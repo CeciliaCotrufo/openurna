@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>OpenUrna, nodo dello scrutatore</title>
+    <link rel="stylesheet" href="css/node.css">
+    <script type="module" src="js/node.js"></script>
+</head>
+<body>
+<header>OpenUrna, scrutatore <span id="scrutineer"></span></header>
+<main>
+    <h1 id="title">Caricamento…</h1>
+    <p id="problem" class="problem" role="alert" hidden></p>
+
+    <section>
+        <h2>Copia della bacheca</h2>
+        <dl>
+            <dt>Voci copiate</dt><dd id="entries"></dd>
+            <dt>Ultimo confronto</dt><dd id="last-check"></dd>
+            <dt>Esito</dt><dd id="copy-result"></dd>
+        </dl>
+        <ul id="copy-problems" class="problem" hidden></ul>
+    </section>
+
+    <section id="election" hidden>
+        <h2>Elezione</h2>
+        <dl>
+            <dt>Fase</dt><dd id="phase"></dd>
+            <dt>Impronta di chiusura</dt><dd id="seal-hash" class="hash"></dd>
+            <dt>Decifratura</dt><dd id="decryption"></dd>
+        </dl>
+        <form id="confirmation" hidden>
+            <p>Confermando, questo nodo ricontrolla tutti i voti e decifra solo i totali, mai un singolo voto.</p>
+            <label for="password">Password dello scrutatore</label>
+            <input id="password" type="password" autocomplete="off" required>
+            <button>Conferma lo scrutinio</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>
