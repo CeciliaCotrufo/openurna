@@ -25,6 +25,9 @@ public class KeycloakOidcAdapter implements IdentityProvider {
         if (session == null || !(session.getPrincipal() instanceof OidcUser user)) {
             throw new IllegalStateException("The session does not come from an OIDC login");
         }
+        if (isMissing(user.getClaimAsString(STUDENT_ID))) {
+            throw new NotAStudentException();
+        }
         return new VoterAttributes(
                 requiredClaim(user, STUDENT_ID),
                 requiredClaim(user, ENROLLMENT_STATUS),
@@ -33,9 +36,13 @@ public class KeycloakOidcAdapter implements IdentityProvider {
 
     private static String requiredClaim(OidcUser user, String name) {
         String value = user.getClaimAsString(name);
-        if (value == null || value.isBlank()) {
+        if (isMissing(value)) {
             throw new IllegalStateException("Missing claim in the ID token: " + name);
         }
         return value;
     }
-}
+
+    private static boolean isMissing(String value) {
+        return value == null || value.isBlank();
+    }
+}

@@ -5,7 +5,7 @@ import { BallotBox, BallotRefused, WrongReceipt, castBallot, hasPendingBallot } 
 import { BulletinBoard } from "./board.js";
 import { ballotGroups, readElection, readResult, resultRows } from "./election.js";
 import { EncryptionNotAvailable } from "./encryption.js";
-import { IdentityServer } from "./identity.js";
+import { IdentityServer, NotAStudent } from "./identity.js";
 import { searchReceipt } from "./receipt-search.js";
 import { TokenStore, obtainToken, savedToken } from "./token.js";
 
@@ -120,7 +120,16 @@ function dateAndTime(text) {
 async function startVoting() {
     fillBallot();
     identityServer = new IdentityServer(addresses.identityServer, election.electionId);
-    const student = await identityServer.currentStudent();
+    let student;
+    try {
+        student = await identityServer.currentStudent();
+    } catch (error) {
+        if (error instanceof NotAStudent) {
+            show("not-a-student");
+            return;
+        }
+        throw error;
+    }
     if (!student) {
         show("login");
         return;
@@ -202,6 +211,11 @@ async function send() {
     }
 }
 
+async function logout() {
+    location.assign(await identityServer.logout());
+}
+
+byId("logout").addEventListener("click", () => run(logout, byId("logout")));
 const requestButton = document.querySelector("#request button");
 requestButton.addEventListener("click", () => run(requestToken, requestButton));
 document.querySelector("#ballot form").addEventListener("submit", event => {

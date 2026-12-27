@@ -25,6 +25,7 @@ public class CorsConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/me/**", votingAppOnly);
         source.registerCorsConfiguration("/elections/**", votingAppOnly);
+        source.registerCorsConfiguration("/logout", votingAppOnly);
         return source;
     }
 }

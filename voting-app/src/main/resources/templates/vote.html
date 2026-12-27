@@ -49,6 +49,12 @@
         <a class="button" th:href="@{{server}/voting-app(server=${identityServer})}">Accedi e vota</a>
     </section>
 
+    <section id="not-a-student" hidden>
+        <h2 tabindex="-1">Questo account non è di uno studente</h2>
+        <p>Per votare serve un account con la matricola. Esci e accedi con le tue credenziali da studente.</p>
+        <button type="button" id="logout">Esci</button>
+    </section>
+
     <section id="not-eligible" hidden>
         <h2 tabindex="-1">Non puoi votare in questa elezione</h2>
         <p>Dai dati dell'ateneo non risulti tra gli aventi diritto. Se pensi che sia un errore, contatta la

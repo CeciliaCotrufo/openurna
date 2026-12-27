@@ -38,6 +38,11 @@ class IdemSamlAdapterTest {
     }
 
     @Test
+    void accountWithoutStudentNumberIsNotAStudent() {
+        assertThrows(NotAStudentException.class, () -> adapter.getVoterAttributes(login(Map.of())));
+    }
+
+    @Test
     void nonSamlSessionIsRejected() {
         Authentication session = new TestingAuthenticationToken("m.rossi", null);
         assertThrows(IllegalStateException.class, () -> adapter.getVoterAttributes(session));
