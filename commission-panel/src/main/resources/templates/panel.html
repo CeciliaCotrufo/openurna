@@ -58,7 +58,53 @@
         <button>Chiudi il voto</button>
     </form>
 
-    <p th:if="${phase == 'CLOSED'}">Lo scrutinio può partire quando gli scrutatori confermano la bacheca.</p>
+    <section th:if="${phase == 'CLOSED'}">
+        <h2>Conferma della bacheca</h2>
+        <p th:if="${nodes == null}">L'urna sta pubblicando gli ultimi voti e poi sigilla la bacheca. La pagina si aggiorna da sola.</p>
+        <dl th:if="${nodes != null}">
+            <th:block th:each="node : ${nodes}">
+                <dt th:text="'Scrutatore ' + ${node.index()}"></dt>
+                <dd th:text="#{${'seal.' + node.status()}}"></dd>
+            </th:block>
+        </dl>
+        <p th:unless="${canStartTally}"><small>Lo scrutinio può partire quando abbastanza scrutatori vedono la stessa bacheca e nessuno ne vede una diversa.</small></p>
+        <form th:if="${canStartTally}" th:action="@{/tally}" method="post">
+            <button>Avvia lo scrutinio</button>
+        </form>
+    </section>
+
+    <section th:if="${phase == 'TALLYING'}">
+        <h2>Decifratura dei totali</h2>
+        <p>Ogni scrutatore conferma dal proprio nodo. Si decifrano solo i totali, mai un singolo voto.</p>
+        <dl>
+            <th:block th:each="node : ${nodes}">
+                <dt th:text="'Scrutatore ' + ${node.index()}"></dt>
+                <dd th:text="#{${'decryption.' + node.status()}}"></dd>
+            </th:block>
+        </dl>
+        <form th:if="${canCount}" th:action="@{/results}" method="post">
+            <label><input type="checkbox" required> Confermo: i risultati diventano pubblici.</label>
+            <button>Conta i voti e pubblica i risultati</button>
+        </form>
+    </section>
+
+    <section th:if="${results}">
+        <h2>Risultati</h2>
+        <table>
+            <thead><tr><th>Lista o candidato</th><th>Voti</th><th>Seggi</th></tr></thead>
+            <tbody>
+                <tr th:each="row : ${results}" th:classappend="${row.seats() == null} ? 'candidate'">
+                    <td th:text="${row.name()}"></td>
+                    <td th:text="${row.votes()}"></td>
+                    <td th:text="${row.seats() != null} ? ${row.seats()} : (${row.elected()} ? 'Seggio assegnato' : '')"></td>
+                </tr>
+                <tr><td>Schede bianche</td><td th:text="${blankVotes}"></td><td></td></tr>
+            </tbody>
+        </table>
+    </section>
+    <p th:if="${published and phase == 'PUBLISHED'}">
+        <a class="button" th:href="@{/configuration}">Prepara una nuova elezione</a>
+    </p>
 </main>
 </body>
 </html>

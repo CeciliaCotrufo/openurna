@@ -1,7 +1,6 @@
 package it.poliba.openurna.identity;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Set;
@@ -16,8 +15,7 @@ class EligibilityServiceTest {
     private static boolean isEligible(String enrollmentStatus, String department) {
         IdentityProvider fakeAdapter =
                 session -> new VoterAttributes("100001", enrollmentStatus, department);
-        ElectorateCriteria criteria = new ElectorateCriteria(Set.of("DEI"));
-        return new EligibilityService(fakeAdapter, criteria).isEligible(SESSION);
+        return new EligibilityService(fakeAdapter, () -> Set.of("DEI")).isEligible(SESSION);
     }
 
     @Test
@@ -38,11 +36,5 @@ class EligibilityServiceTest {
     @Test
     void unknownEnrollmentStatusCannotVote() {
         assertFalse(isEligible("suspended", "DEI"));
-    }
-
-    @Test
-    void criteriaWithoutDepartmentsAreRejected() {
-        assertThrows(IllegalArgumentException.class, () -> new ElectorateCriteria(Set.of()));
-        assertThrows(IllegalArgumentException.class, () -> new ElectorateCriteria(null));
     }
 }

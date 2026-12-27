@@ -90,6 +90,22 @@ class HttpBulletinBoardTest {
     }
 
     @Test
+    void entriesAreReadPageByPage() {
+        for (int count = 1; count <= 5; count++) {
+            board.publish(EntryType.ISSUED_COUNT, new IssuedCountPayload("demo-2026", count, false));
+        }
+
+        List<BoardEntry> entries = board.entriesFrom(1);
+
+        assertEquals(List.of(1L, 2L, 3L, 4L), entries.stream().map(BoardEntry::sequence).toList());
+        assertEquals(5, entries.getLast().read(IssuedCountPayload.class).count());
+        assertEquals("hash-4", board.latest(EntryType.ISSUED_COUNT).orElseThrow().hash());
+        assertTrue(board.entriesFrom(5).isEmpty());
+        assertTrue(board.latest(EntryType.SEAL).isEmpty());
+        assertThrows(BulletinBoardException.class, () -> entries.getFirst().read(ConfigPayload.class));
+    }
+
+    @Test
     void refusalAndMissingAnswerAreDifferent() {
         server.refuseWith = 409;
         assertTrue(failure().isRefused());

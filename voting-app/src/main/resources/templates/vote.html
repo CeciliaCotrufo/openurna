@@ -5,21 +5,54 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <!-- Only our own scripts can run, and they can only contact the servers listed here -->
     <meta http-equiv="Content-Security-Policy"
-          th:content="|default-src 'self'; connect-src ${identityServer}; base-uri 'none'; form-action 'none'|">
+          th:content="|default-src 'self'; connect-src ${identityServer} ${ballotBox} ${bulletinBoard}; base-uri 'none'; form-action 'none'|">
     <title>Voto - OpenUrna</title>
     <link rel="stylesheet" th:href="@{/app.css}">
     <script type="module" th:src="@{/js/vote.js}"></script>
 </head>
 <body>
 <header>OpenUrna</header>
-<main th:data-election-id="${electionId}" th:data-identity-server="${identityServer}">
+<main th:data-identity-server="${identityServer}" th:data-ballot-box="${ballotBox}"
+      th:data-bulletin-board="${bulletinBoard}">
     <h1 id="title">Voto</h1>
     <p id="problem" class="problem" role="alert" hidden></p>
+
+    <section id="waiting" hidden>
+        <h2 tabindex="-1">Il voto non è ancora aperto</h2>
+        <p id="opening"></p>
+        <p>Quando il voto è aperto, ricarica questa pagina.</p>
+    </section>
+
+    <section id="closed" hidden>
+        <h2 tabindex="-1">Il voto è chiuso</h2>
+        <p>Alla fine dello scrutinio i risultati compaiono in questa pagina.</p>
+    </section>
+
+    <section id="results" hidden>
+        <h2 tabindex="-1">Risultati</h2>
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">Lista e candidati</th>
+                <th scope="col">Voti</th>
+                <th scope="col">Seggi</th>
+            </tr>
+            </thead>
+            <tbody id="result-rows"></tbody>
+        </table>
+        <p>I voti di una lista comprendono le preferenze ai suoi candidati.</p>
+    </section>
 
     <section id="login" hidden>
         <h2 tabindex="-1">Accedi</h2>
         <p>Usa le credenziali d'ateneo. Servono solo a controllare che tu abbia diritto di voto.</p>
         <a class="button" th:href="@{{server}/voting-app(server=${identityServer})}">Accedi e vota</a>
+    </section>
+
+    <section id="not-a-student" hidden>
+        <h2 tabindex="-1">Questo account non è di uno studente</h2>
+        <p>Per votare serve un account con la matricola. Esci e accedi con le tue credenziali da studente.</p>
+        <button type="button" id="logout">Esci</button>
     </section>
 
     <section id="not-eligible" hidden>
@@ -38,6 +71,7 @@
 
     <section id="already-issued" hidden>
         <h2 tabindex="-1">Hai già ricevuto la scheda</h2>
+        <p>Se hai già votato non devi fare altro: con la tua ricevuta puoi cercare il voto sulla bacheca.</p>
         <p>Se non hai ancora votato, torna al browser in cui l'hai richiesta.</p>
     </section>
 
@@ -57,13 +91,24 @@
         <button type="button" id="change" class="secondary">Cambia scelta</button>
     </section>
 
+    <section id="pending" hidden>
+        <h2 tabindex="-1">Il tuo voto aspetta la conferma</h2>
+        <p>Il voto è già cifrato, ma l'urna non lo ha ancora confermato. Puoi inviarlo di nuovo: viene contato una volta sola.</p>
+        <button type="button" id="resend">Invia di nuovo</button>
+    </section>
+
     <section id="receipt" hidden>
         <h2 tabindex="-1">Voto registrato</h2>
         <p>Conserva questa ricevuta: ti serve per ritrovare il tuo voto sulla bacheca. Non rivela la scelta.</p>
         <p><code id="receipt-hash"></code></p>
+        <p>Il voto compare sulla bacheca dopo alcuni minuti, al più tardi poco dopo la chiusura.</p>
+        <button type="button" id="check">Controlla sulla bacheca</button>
+        <p id="check-answer" role="status" hidden></p>
     </section>
 
-    <noscript>Per votare devi attivare JavaScript: il voto viene cifrato nel tuo browser.</noscript>
+    <p><a th:href="@{/receipts}">Cerca una ricevuta sulla bacheca</a></p>
+
+    <noscript>Questa pagina ha bisogno di JavaScript: il voto viene cifrato nel tuo browser.</noscript>
 </main>
 </body>
 </html>

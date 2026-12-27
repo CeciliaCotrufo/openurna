@@ -12,11 +12,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import it.poliba.openurna.identity.ElectorateCriteria;
 import it.poliba.openurna.identity.TestDatabase;
 import it.poliba.openurna.identity.board.VotingPhase;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -30,6 +32,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -55,12 +58,16 @@ class BlindSignatureTest {
     @Autowired
     private IssuedTokenRepository issuedTokens;
 
+    @MockitoBean
+    private ElectorateCriteria electorate;
+
     @MockitoSpyBean
     private VotingPhase votingPhase;
 
     @BeforeEach
     void clearIssuedTokens() {
         doReturn(true).when(votingPhase).isOpen(ELECTION);
+        doReturn(Set.of("DEI")).when(electorate).departments();
         jdbc.sql("DELETE FROM issued_token").update();
     }
 

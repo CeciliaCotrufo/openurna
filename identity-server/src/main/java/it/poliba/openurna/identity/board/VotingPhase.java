@@ -3,6 +3,7 @@ package it.poliba.openurna.identity.board;
 import it.poliba.openurna.core.bulletin.client.BulletinBoard;
 import it.poliba.openurna.core.bulletin.client.BulletinBoardException;
 import it.poliba.openurna.core.bulletin.client.PublishedElection;
+import it.poliba.openurna.core.election.ElectionConfig;
 import it.poliba.openurna.core.election.ElectionPhase;
 import it.poliba.openurna.identity.token.TokenRefusedException;
 import it.poliba.openurna.identity.token.TokenRefusedException.Reason;
@@ -11,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Supplier;
@@ -73,6 +75,13 @@ public class VotingPhase {
         return election != null
                 && election.electionId().equals(electionId)
                 && election.phase() == ElectionPhase.OPEN;
+    }
+
+    /** Configuration written by the commission; empty if this election is not on the board yet. */
+    public Optional<ElectionConfig> config(String electionId) {
+        return Optional.ofNullable(lastRead)
+                .filter(election -> election.electionId().equals(electionId))
+                .map(election -> election.config().election());
     }
 
     /** True from the closing on. */

@@ -45,6 +45,11 @@ class KeycloakOidcAdapterTest {
     }
 
     @Test
+    void accountWithoutStudentNumberIsNotAStudent() {
+        assertThrows(NotAStudentException.class, () -> adapter.getVoterAttributes(login(Map.of())));
+    }
+
+    @Test
     void nonOidcSessionIsRejected() {
         Authentication session = new TestingAuthenticationToken("m.rossi", null);
         assertThrows(IllegalStateException.class, () -> adapter.getVoterAttributes(session));

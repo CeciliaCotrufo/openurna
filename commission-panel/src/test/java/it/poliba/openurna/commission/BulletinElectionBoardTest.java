@@ -4,6 +4,7 @@ import it.poliba.openurna.commission.nodes.KeyGenerationService;
 import it.poliba.openurna.core.bulletin.EntryType;
 import it.poliba.openurna.core.bulletin.client.BulletinBoard;
 import it.poliba.openurna.core.bulletin.client.BulletinBoardException;
+import it.poliba.openurna.core.bulletin.payload.BallotBoxKey;
 import it.poliba.openurna.core.bulletin.payload.BulletinJson;
 import it.poliba.openurna.core.bulletin.client.PublishedElection;
 import it.poliba.openurna.core.bulletin.payload.ConfigPayload;
@@ -66,6 +67,8 @@ class BulletinElectionBoardTest {
     @MockitoBean
     private TokenKeyClient tokenKeys;
     @MockitoBean
+    private BallotBoxKeys ballotBoxes;
+    @MockitoBean
     private KeyGenerationService keyGeneration;
 
     @BeforeEach
@@ -83,10 +86,14 @@ class BulletinElectionBoardTest {
 
     @Test
     void configIsPublishedWithAllTheKeys() throws Exception {
+        List<BallotBoxKey> receipts = List.of(new BallotBoxKey("ballot-box-1", new byte[] {4, 5, 6}));
+        when(ballotBoxes.read()).thenReturn(receipts);
+
         send("/configuration/publish", null);
 
         verify(board).publish(eq(EntryType.CONFIG), argThat(
-                payload -> Arrays.equals(BulletinJson.write(ConfigPayload.complete(CONFIG, TOKEN_KEY, KEYS)),
+                payload -> Arrays.equals(
+                        BulletinJson.write(ConfigPayload.complete(CONFIG, TOKEN_KEY, KEYS, receipts)),
                         BulletinJson.write(payload))));
     }
 

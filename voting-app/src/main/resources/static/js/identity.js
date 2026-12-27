@@ -8,6 +8,10 @@ export class RequestRefused extends Error {
     }
 }
 
+/** The account is not of a student: for example, it is of a member of the commission. */
+export class NotAStudent extends Error {
+}
+
 export class IdentityServer {
 
     constructor(address, electionId) {
@@ -23,8 +27,19 @@ export class IdentityServer {
             if (error.status === 401) {
                 return null;
             }
+            if (error.status === 403) {
+                throw new NotAStudent();
+            }
             throw error;
         }
+    }
+
+    /** Closes the session. Returns the page to open to close the one of the university login too. */
+    async logout() {
+        return (await this.#call("/logout", {
+            method: "POST",
+            headers: { "X-XSRF-TOKEN": csrfToken() }
+        })).nextPage;
     }
 
     async isEligible() {

@@ -26,6 +26,9 @@ public class IdemSamlAdapter implements IdentityProvider {
         if (session == null || !(session.getPrincipal() instanceof Saml2AuthenticatedPrincipal user)) {
             throw new IllegalStateException("The session does not come from a SAML login");
         }
+        if (isMissing(user.getFirstAttribute(STUDENT_ID))) {
+            throw new NotAStudentException();
+        }
         return new VoterAttributes(
                 requiredAttribute(user, STUDENT_ID),
                 requiredAttribute(user, ENROLLMENT_STATUS),
@@ -34,9 +37,13 @@ public class IdemSamlAdapter implements IdentityProvider {
 
     private static String requiredAttribute(Saml2AuthenticatedPrincipal user, String name) {
         Object value = user.getFirstAttribute(name);
-        if (value == null || value.toString().isBlank()) {
+        if (isMissing(value)) {
             throw new IllegalStateException("Missing attribute in the SAML assertion: " + name);
         }
         return value.toString();
+    }
+
+    private static boolean isMissing(Object value) {
+        return value == null || value.toString().isBlank();
     }
 }

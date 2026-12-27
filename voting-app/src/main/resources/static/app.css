@@ -17,3 +17,9 @@ button.secondary { color: var(--accent); background: #fff; }
 button:disabled { opacity: .6; cursor: default; }
 code { overflow-wrap: anywhere; }
 .problem { padding: .75rem 1rem; color: #7f1d1d; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 4px; }
+.success { padding: .75rem 1rem; color: #14532d; background: #f0fdf4; border: 1px solid #86efac; border-radius: 4px; }
+.field { min-height: auto; font-weight: 600; }
+#receipt:is(input) { width: 100%; min-height: 2.75rem; margin: .25rem 0 1rem; padding: .5rem; font: inherit; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .4rem .5rem; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.candidate td:first-child { padding-left: 1.5rem; }

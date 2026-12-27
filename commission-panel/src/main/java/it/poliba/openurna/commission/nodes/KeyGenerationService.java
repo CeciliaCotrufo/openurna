@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Asks the scrutineer nodes to create together the key of the election (RF2). The nodes
@@ -33,7 +34,7 @@ public class KeyGenerationService {
 
     /**
      * Starts the generation on all the nodes. It needs every one of them, so if one is missing
-     * nothing starts; after a failure it can be started again.
+     * nothing starts; after a failure it can be started again, as a new attempt.
      */
     public void start(String electionId) {
         List<NodeStatus<DkgStatus>> current = status(electionId);
@@ -41,7 +42,8 @@ public class KeyGenerationService {
             throw new NodeException("La creazione della chiave non può partire adesso: "
                     + "controlla lo stato degli scrutatori.");
         }
-        nodes.list().forEach(node -> node.startDkg(electionId, threshold()));
+        String attemptId = UUID.randomUUID().toString();
+        nodes.list().forEach(node -> node.startDkg(electionId, threshold(), attemptId));
     }
 
     /** No node is missing or working, and at least one does not have the key. */

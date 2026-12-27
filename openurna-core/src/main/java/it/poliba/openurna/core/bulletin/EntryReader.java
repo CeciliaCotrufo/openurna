@@ -25,16 +25,31 @@ public final class EntryReader {
             throw new IllegalStateException("Invalid sender signature at entry " + record.sequence());
         }
 
-        BulletinEntry entry = PayloadEntry.of(record.type(), payload, record.sender(), record.senderSignature());
-        entry.assignPosition(record.sequence(), record.previousHash(), record.timestamp());
-        byte[] canonical = entry.canonicalBytes();
-        if (!Hashes.sha256Hex(canonical).equals(record.hash())) {
-            throw new IllegalStateException("Hash mismatch at entry " + record.sequence());
-        }
-        if (!EcdsaSigner.verify(boardKey, canonical, Base64.getDecoder().decode(record.signature()))) {
+        BulletinEntry entry = rebuild(record);
+        if (!EcdsaSigner.verify(boardKey, entry.canonicalBytes(), Base64.getDecoder().decode(record.signature()))) {
             throw new IllegalStateException("Invalid board signature at entry " + record.sequence());
         }
         entry.seal(record.hash(), record.signature());
+        return entry;
+    }
+
+    /**
+     * Checks only the hash: it does not prove who wrote the entry. Only for the local tests
+     * without certificates; everybody else uses {@link #read}.
+     */
+    public static BulletinEntry readWithoutSignatures(EntryRecord record) {
+        BulletinEntry entry = rebuild(record);
+        entry.seal(record.hash(), record.signature());
+        return entry;
+    }
+
+    private static BulletinEntry rebuild(EntryRecord record) {
+        BulletinEntry entry = PayloadEntry.of(record.type(), record.payloadJson().getBytes(StandardCharsets.UTF_8),
+                record.sender(), record.senderSignature());
+        entry.assignPosition(record.sequence(), record.previousHash(), record.timestamp());
+        if (!Hashes.sha256Hex(entry.canonicalBytes()).equals(record.hash())) {
+            throw new IllegalStateException("Hash mismatch at entry " + record.sequence());
+        }
         return entry;
     }
 }

@@ -12,6 +12,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -39,10 +40,13 @@ class KeyGenerationServiceTest {
     }
 
     @Test
-    void allTheNodesAreStartedWithTheSameThreshold() {
+    void allTheNodesStartTheSameAttempt() {
         service.start(ELECTION);
 
-        assertEquals(Collections.nCopies(3, "{\"electionId\":\"demo-2026\",\"threshold\":2}"), nodes.started);
+        String request = nodes.started.getFirst();
+        assertTrue(request.matches(
+                "\\{\"electionId\":\"demo-2026\",\"threshold\":2,\"attemptId\":\"[0-9a-f-]{36}\"}"), request);
+        assertEquals(Collections.nCopies(3, request), nodes.started);
     }
 
     @Test
@@ -67,8 +71,10 @@ class KeyGenerationServiceTest {
         service.start(ELECTION);
 
         assertEquals(3, nodes.started.size());
+        service.start(ELECTION);
+        assertNotEquals(nodes.started.get(0), nodes.started.get(3));
         nodes.startAnswer = 409;
-        assertProblem("ha già una chiave", () -> service.start(ELECTION));
+        assertProblem("ha già una chiave definitiva", () -> service.start(ELECTION));
     }
 
     @Test

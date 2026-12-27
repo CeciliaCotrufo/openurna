@@ -21,3 +21,6 @@ dt { color: #595959; overflow-wrap: anywhere; }
 dd { margin: 0; overflow-wrap: anywhere; }
 .lines { white-space: pre-line; }
 .problem { padding: .75rem 1rem; color: #7f1d1d; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 4px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .4rem .5rem; text-align: left; border-bottom: 1px solid var(--line); }
+.candidate td:first-child { padding-left: 1.5rem; }
