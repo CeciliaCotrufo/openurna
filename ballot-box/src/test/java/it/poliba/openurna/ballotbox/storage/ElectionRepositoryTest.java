@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -33,7 +34,7 @@ class ElectionRepositoryTest {
     }
 
     private static StoredElection election(ElectionPhase phase) {
-        return new StoredElection(SampleBallots.CONFIG, new byte[] {1, 2, 3}, phase);
+        return new StoredElection(SampleBallots.CONFIG, new byte[] {1, 2, 3}, null, phase);
     }
 
     @Test
@@ -42,6 +43,7 @@ class ElectionRepositoryTest {
 
         assertEquals(SampleBallots.CONFIG, saved.config());
         assertArrayEquals(new byte[] {1, 2, 3}, saved.tokenKey());
+        assertNull(saved.electionKey());
         assertEquals(ElectionPhase.CONFIGURING, saved.phase());
         assertTrue(elections.find("other").isEmpty());
     }

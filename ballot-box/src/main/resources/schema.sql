@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS election (
                                         election_id TEXT PRIMARY KEY,
                                         config      TEXT  NOT NULL,
                                         token_key   BYTEA NOT NULL,
+                                        election_key BYTEA,
                                         phase       TEXT  NOT NULL,
                                         sealed      BOOLEAN NOT NULL DEFAULT FALSE
 );

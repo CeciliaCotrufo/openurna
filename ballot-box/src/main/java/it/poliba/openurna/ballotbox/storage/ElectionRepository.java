@@ -7,8 +7,10 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.math.BigInteger;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,7 +21,7 @@ import java.util.Optional;
 @Repository
 public class ElectionRepository {
 
-    private static final String SELECT = "SELECT config, token_key, phase FROM election WHERE election_id = :id";
+    private static final String SELECT = "SELECT config, token_key, election_key, phase FROM election WHERE election_id = :id";
 
     /** Any number, different from the one in schema.sql. */
     private static final long PUBLISHING_LOCK = 8083;
@@ -35,13 +37,14 @@ public class ElectionRepository {
     /** Saves a new election. An election already saved is not modified. */
     public void save(StoredElection election) {
         jdbc.sql("""
-                INSERT INTO election (election_id, config, token_key, phase)
-                VALUES (:id, :config, :key, :phase)
+                INSERT INTO election (election_id, config, token_key, election_key, phase)
+                VALUES (:id, :config, :tokenKey, :electionKey, :phase)
                 ON CONFLICT (election_id) DO NOTHING
                 """)
                 .param("id", election.config().electionId())
                 .param("config", json.writeValueAsString(election.config()))
-                .param("key", election.tokenKey())
+                .param("tokenKey", election.tokenKey())
+                .param("electionKey", toBytes(election.electionKey()), Types.BINARY)
                 .param("phase", election.phase().name())
                 .update();
     }
@@ -77,7 +80,7 @@ public class ElectionRepository {
 
     /** Opened elections whose SEAL is not on the bulletin board yet. */
     public List<StoredElection> findNotSealed() {
-        return jdbc.sql("SELECT config, token_key, phase FROM election WHERE NOT sealed AND phase <> 'CONFIGURING'")
+        return jdbc.sql("SELECT config, token_key, election_key, phase FROM election WHERE NOT sealed AND phase <> 'CONFIGURING'")
                 .query(this::toElection)
                 .list();
     }
@@ -107,6 +110,15 @@ public class ElectionRepository {
         return new StoredElection(
                 json.readValue(row.getString("config"), ElectionConfig.class),
                 row.getBytes("token_key"),
+                toNumber(row.getBytes("election_key")),
                 ElectionPhase.valueOf(row.getString("phase")));
+    }
+
+    private static byte[] toBytes(BigInteger key) {
+        return key == null ? null : key.toByteArray();
+    }
+
+    private static BigInteger toNumber(byte[] key) {
+        return key == null ? null : new BigInteger(key);
     }
 }

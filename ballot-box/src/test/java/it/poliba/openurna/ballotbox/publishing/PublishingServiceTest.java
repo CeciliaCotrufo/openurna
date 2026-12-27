@@ -66,7 +66,7 @@ class PublishingServiceTest {
     @BeforeEach
     void openElection() {
         jdbc.sql("TRUNCATE election CASCADE").update();
-        elections.save(new StoredElection(SampleBallots.CONFIG, TOKEN_KEY, ElectionPhase.OPEN));
+        elections.save(SampleBallots.election(ElectionPhase.OPEN));
     }
 
     private void vote(int number) {
@@ -177,7 +177,7 @@ class PublishingServiceTest {
     @Test
     void electionAndPhaseAreCopiedFromTheBoard() {
         jdbc.sql("TRUNCATE election CASCADE").update();
-        ConfigPayload config = new ConfigPayload(SampleBallots.CONFIG, TOKEN_KEY, null);
+        ConfigPayload config = new ConfigPayload(SampleBallots.CONFIG, TOKEN_KEY, SampleBallots.ELECTION_KEY);
         when(board.currentElection()).thenReturn(
                 Optional.of(new PublishedElection(config, ElectionPhase.CONFIGURING)),
                 Optional.of(new PublishedElection(config, ElectionPhase.OPEN)));
@@ -190,6 +190,7 @@ class PublishingServiceTest {
         assertEquals(ElectionPhase.OPEN, stored.phase());
         assertEquals(SampleBallots.CONFIG, stored.config());
         assertArrayEquals(TOKEN_KEY, stored.tokenKey());
+        assertEquals(SampleBallots.ELECTION_KEY, stored.electionKey());
     }
 
     @Test

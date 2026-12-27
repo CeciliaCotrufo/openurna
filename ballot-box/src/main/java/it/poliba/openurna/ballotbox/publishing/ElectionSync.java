@@ -39,7 +39,7 @@ public class ElectionSync {
 
     private void update(PublishedElection published) {
         elections.save(new StoredElection(published.config().election(), published.config().tokenKey(),
-                ElectionPhase.CONFIGURING));
+                published.config().electionKey(), ElectionPhase.CONFIGURING));
         elections.advancePhase(published.electionId(), published.phase());
     }
 }
