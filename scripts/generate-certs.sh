@@ -50,4 +50,8 @@ done
 # readable by the non-root user inside the containers
 chmod 644 ./*.key ./*.crt
 
+# only public files, for the components that check the signatures
+mkdir -p public
+cp ca.crt ./*.sign.crt public/
+
 echo "Certificates created in $CERT_DIR"
