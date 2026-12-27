@@ -27,6 +27,12 @@ x-scrutineer-node: &scrutineer-node
   networks: [board-net]
   restart: unless-stopped
 
+x-scrutineer-env: &scrutineer-env
+  SERVER_PORT: 8084
+  BULLETIN_BOARD_URL: http://bulletin-board:8083
+  SCRUTINEER_URLS: http://scrutineer-1:8084,http://scrutineer-2:8084,http://scrutineer-3:8084
+  DATA_FOLDER: /data
+
 services:
 
   keycloak:
@@ -203,10 +209,13 @@ services:
   scrutineer-1:
     <<: *scrutineer-node
     environment:
-      SERVER_PORT: 8084
+      <<: *scrutineer-env
+      SCRUTINEER_INDEX: 1
+      SCRUTINEER_KEY_PASSWORD: ${SCRUTINEER_1_KEY_PASSWORD}
     ports:
       - "8084:8084"
     volumes:
+      - scrutineer-1-data:/data
       - ./certs/ca.crt:/certs/ca.crt:ro
       - ./certs/scrutineer-1.crt:/certs/node.crt:ro
       - ./certs/scrutineer-1.key:/certs/node.key:ro
@@ -214,10 +223,13 @@ services:
   scrutineer-2:
     <<: *scrutineer-node
     environment:
-      SERVER_PORT: 8084
+      <<: *scrutineer-env
+      SCRUTINEER_INDEX: 2
+      SCRUTINEER_KEY_PASSWORD: ${SCRUTINEER_2_KEY_PASSWORD}
     ports:
       - "8085:8084"
     volumes:
+      - scrutineer-2-data:/data
       - ./certs/ca.crt:/certs/ca.crt:ro
       - ./certs/scrutineer-2.crt:/certs/node.crt:ro
       - ./certs/scrutineer-2.key:/certs/node.key:ro
@@ -225,10 +237,13 @@ services:
   scrutineer-3:
     <<: *scrutineer-node
     environment:
-      SERVER_PORT: 8084
+      <<: *scrutineer-env
+      SCRUTINEER_INDEX: 3
+      SCRUTINEER_KEY_PASSWORD: ${SCRUTINEER_3_KEY_PASSWORD}
     ports:
       - "8086:8084"
     volumes:
+      - scrutineer-3-data:/data
       - ./certs/ca.crt:/certs/ca.crt:ro
       - ./certs/scrutineer-3.crt:/certs/node.crt:ro
       - ./certs/scrutineer-3.key:/certs/node.key:ro
@@ -246,4 +261,7 @@ volumes:
   identity-db-data:
   ballot-db-data:
   bulletin-db-data:
-  keycloak-data: 
+  keycloak-data:
+  scrutineer-1-data:
+  scrutineer-2-data:
+  scrutineer-3-data:
