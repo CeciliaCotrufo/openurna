@@ -2,6 +2,8 @@ package it.poliba.openurna.scrutineer.replica;
 
 import it.poliba.openurna.core.bulletin.client.PublishedEntry;
 import it.poliba.openurna.core.bulletin.payload.BulletinJson;
+import it.poliba.openurna.scrutineer.Callers;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -18,13 +20,16 @@ import tools.jackson.core.JacksonException;
 class ReplicaController {
 
     private final ReplicaService replica;
+    private final Callers callers;
 
-    ReplicaController(ReplicaService replica) {
+    ReplicaController(ReplicaService replica, Callers callers) {
         this.replica = replica;
+        this.callers = callers;
     }
 
     @PostMapping("/replica/entries")
-    void receive(@RequestBody byte[] json) {
+    void receive(HttpServletRequest request, @RequestBody byte[] json) {
+        callers.require(request, "bulletin-board");
         replica.receive(BulletinJson.read(json, PublishedEntry.class).toRecord());
     }
 
