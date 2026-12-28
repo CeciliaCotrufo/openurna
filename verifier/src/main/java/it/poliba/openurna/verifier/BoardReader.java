@@ -5,6 +5,8 @@ import it.poliba.openurna.core.bulletin.EntryType;
 import it.poliba.openurna.core.bulletin.payload.BulletinJson;
 import tools.jackson.core.JacksonException;
 
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLException;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -46,12 +48,23 @@ public final class BoardReader {
     private final String address;
     private final HttpClient http;
 
+    /** Without TLS, only for the local tests. */
     public BoardReader(String address) {
+        this(address, newClient());
+    }
+
+    /** @param tls trusts the authority of the project, unknown to Java */
+    public BoardReader(String address, SSLContext tls) {
+        this(address, newClient().sslContext(tls));
+    }
+
+    private BoardReader(String address, HttpClient.Builder http) {
         this.address = address.replaceAll("/+$", "");
-        this.http = HttpClient.newBuilder()
-                .version(HttpClient.Version.HTTP_1_1)
-                .connectTimeout(TIMEOUT)
-                .build();
+        this.http = http.build();
+    }
+
+    private static HttpClient.Builder newClient() {
+        return HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(TIMEOUT);
     }
 
     public List<EntryRecord> readAll() {
@@ -75,6 +88,9 @@ public final class BoardReader {
                 throw new VerificationStoppedException("la bacheca ha risposto " + response.statusCode());
             }
             return BulletinJson.read(response.body(), PublishedEntry[].class);
+        } catch (SSLException e) {
+            throw new VerificationStoppedException("la connessione con " + address + " non è sicura: "
+                    + "il certificato non è della nostra autorità");
         } catch (IOException e) {
             throw new VerificationStoppedException("la bacheca non risponde a " + address);
         } catch (InterruptedException e) {

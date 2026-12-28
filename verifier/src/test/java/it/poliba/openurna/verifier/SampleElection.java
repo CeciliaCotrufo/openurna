@@ -29,9 +29,14 @@ import it.poliba.openurna.core.tally.ElectionResult;
 import it.poliba.openurna.core.tally.HomomorphicTally;
 
 import org.bouncycastle.asn1.x500.X500Name;
+import org.bouncycastle.asn1.x509.BasicConstraints;
+import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLContext;
+import java.io.ByteArrayInputStream;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -39,8 +44,11 @@ import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.security.KeyStore;
 import java.security.SecureRandom;
 import java.security.Signature;
+import java.security.cert.Certificate;
+import java.security.cert.CertificateFactory;
 import java.security.spec.MGF1ParameterSpec;
 import java.security.spec.PSSParameterSpec;
 import java.time.Clock;
@@ -98,6 +106,20 @@ final class SampleElection {
         return generator.generateKeyPair();
     }
 
+    /** TLS of a board on this computer, with a certificate of the same authority. */
+    SSLContext boardTls() throws Exception {
+        KeyPair key = newEcKey();
+        KeyStore store = KeyStore.getInstance("PKCS12");
+        store.load(null, null);
+        store.setKeyEntry("board", key.getPrivate(), new char[0], new Certificate[] {CertificateFactory
+                .getInstance("X.509").generateCertificate(new ByteArrayInputStream(certify("localhost", key)))});
+        KeyManagerFactory keyManagers = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+        keyManagers.init(store, new char[0]);
+        SSLContext tls = SSLContext.getInstance("TLS");
+        tls.init(keyManagers.getKeyManagers(), null, null);
+        return tls;
+    }
+
     /** Writes the certificates as the verifier expects them. */
     SigningKeys certificatesIn(Path folder) throws Exception {
         Files.write(folder.resolve("ca.crt"), certify("OpenUrna Local CA", authorityKey));
@@ -112,6 +134,7 @@ final class SampleElection {
         return new JcaX509v3CertificateBuilder(new X500Name("CN=OpenUrna Local CA"), new BigInteger(64, RANDOM),
                 Date.from(now.minusSeconds(60)), Date.from(now.plusSeconds(3600)), new X500Name("CN=" + name),
                 key.getPublic())
+                .addExtension(Extension.basicConstraints, true, new BasicConstraints(key == authorityKey))
                 .build(new JcaContentSignerBuilder("SHA256withECDSA").build(authorityKey.getPrivate())).getEncoded();
     }
 

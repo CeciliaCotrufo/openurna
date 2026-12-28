@@ -45,9 +45,10 @@ public final class VerifierApplication {
         }
         String address = insecure ? args[1] : args[0];
         try {
-            ElectionVerifier verifier = insecure ? ElectionVerifier.insecure()
-                    : ElectionVerifier.withSignatures(new SigningKeys(Path.of(args[1])));
-            Outcome outcome = verifier.verify(ElectionRecord.of(new BoardReader(address).readAll()), System.out);
+            SigningKeys keys = insecure ? null : new SigningKeys(Path.of(args[1]));
+            ElectionVerifier verifier = insecure ? ElectionVerifier.insecure() : ElectionVerifier.withSignatures(keys);
+            BoardReader board = insecure ? new BoardReader(address) : new BoardReader(address, keys.tls());
+            Outcome outcome = verifier.verify(ElectionRecord.of(board.readAll()), System.out);
             System.out.println(switch (outcome) {
                 case PASSED -> "Verifica riuscita: tutti i controlli sono corretti.";
                 case FAILED -> "La verifica NON è riuscita.";
