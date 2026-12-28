@@ -2,10 +2,14 @@ package it.poliba.openurna.scrutineer.replica;
 
 import it.poliba.openurna.core.bulletin.BulletinEntry;
 import it.poliba.openurna.core.bulletin.EntryRecord;
+import it.poliba.openurna.core.bulletin.payload.BulletinJson;
+import it.poliba.openurna.core.bulletin.payload.IssuedCountPayload;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import tools.jackson.core.JacksonException;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +28,7 @@ public class ReplicaService implements BoardCopy {
     private static final Logger LOG = LoggerFactory.getLogger(ReplicaService.class);
 
     private static final String BOARD = "bulletin-board";
+    private static final String VOTES = "ballot-box";
 
     /** The whole board is read again in 4 checks, one each minute; a small board in one check. */
     private static final int PARTS = 4;
@@ -37,6 +42,8 @@ public class ReplicaService implements BoardCopy {
     private final List<EntryRecord> entries = new CopyOnWriteArrayList<>();
     private final Map<String, String> problems = new ConcurrentSkipListMap<>();
     private int nextToCompare;
+    private int partsDone;
+    private int sizeAtLastCount;
     private volatile Instant lastCheck;
 
     /** @param reader refuses with an exception an entry with a wrong hash or signature */
@@ -64,6 +71,7 @@ public class ReplicaService implements BoardCopy {
             }
             add(entry);
         } catch (ReplicaException e) {
+            startAgain();
             report(BOARD, e.getMessage());
             throw e;
         }
@@ -73,13 +81,15 @@ public class ReplicaService implements BoardCopy {
     @Scheduled(fixedDelayString = "${openurna.replica.interval}", initialDelayString = "5s")
     public void verify() {
         try {
-            compareWithTheBoard();
-            solved(BOARD);
+            if (compareWithTheBoard()) {
+                solved(BOARD);
+            }
         } catch (ReplicaException e) {
             report(BOARD, e.getMessage());
         } catch (UnreachableException e) {
             LOG.warn("Comparison not done: {}", e.getMessage());
         }
+        countTheVotes();
         peers.forEach(this::compareWith);
         lastCheck = Instant.now();
     }
@@ -106,12 +116,31 @@ public class ReplicaService implements BoardCopy {
         return problems.containsKey(BOARD);
     }
 
-    private synchronized void compareWithTheBoard() {
-        int size = entries.size();
-        if (nextToCompare >= size) {
-            nextToCompare = 0;
+    /**
+     * Compares the next part of the board and reads the new entries. After a difference it starts
+     * again from the first entry.
+     *
+     * @return true if all the parts, one after the other, are equal to the copy
+     */
+    private synchronized boolean compareWithTheBoard() {
+        try {
+            boolean wholeBoard = comparePart();
+            readNewEntries();
+            return wholeBoard;
+        } catch (ReplicaException e) {
+            startAgain();
+            throw e;
         }
-        int end = Math.min(size, nextToCompare + Math.max(MIN_PART, Math.ceilDiv(size, PARTS)));
+    }
+
+    /**
+     * The end of each part follows the board while it grows. In this way an entry is read again
+     * after at most {@value #PARTS} checks, even if new votes keep arriving.
+     */
+    private boolean comparePart() {
+        int size = entries.size();
+        int endOfPart = (int) Math.ceilDiv((long) size * (partsDone + 1), PARTS);
+        int end = Math.min(size, Math.max(endOfPart, nextToCompare + MIN_PART));
         while (nextToCompare < end) {
             List<EntryRecord> page = board.page(nextToCompare);
             if (page.isEmpty()) {
@@ -126,7 +155,52 @@ public class ReplicaService implements BoardCopy {
                 }
             }
         }
-        readNewEntries();
+        if (end < size) {
+            partsDone++;
+            return false;
+        }
+        startAgain();
+        return true;
+    }
+
+    private void startAgain() {
+        nextToCompare = 0;
+        partsDone = 0;
+    }
+
+    /**
+     * The votes cannot be more than the ballots issued by the identity server (RF8, RNF3). The
+     * number of ballots arrives once a minute, so the votes are counted from the next check.
+     */
+    private synchronized void countTheVotes() {
+        List<EntryRecord> copy = entries();
+        int votes = 0;
+        int issued = 0;
+        try {
+            for (EntryRecord entry : copy) {
+                switch (entry.type()) {
+                    case CONFIG -> {
+                        votes = 0;
+                        issued = 0;
+                    }
+                    case VOTE -> votes += entry.sequence() < sizeAtLastCount ? 1 : 0;
+                    case ISSUED_COUNT -> issued = BulletinJson.read(
+                            entry.payloadJson().getBytes(StandardCharsets.UTF_8), IssuedCountPayload.class).count();
+                    default -> {
+                        // The other entries do not change the count
+                    }
+                }
+            }
+        } catch (JacksonException e) {
+            report(VOTES, "il numero delle schede rilasciate non è leggibile");
+            return;
+        }
+        sizeAtLastCount = copy.size();
+        if (votes > issued) {
+            report(VOTES, votes + " voti, ma solo " + issued + " schede rilasciate");
+        } else {
+            solved(VOTES);
+        }
     }
 
     private void readNewEntries() {

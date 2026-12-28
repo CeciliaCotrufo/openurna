@@ -3,6 +3,8 @@ package it.poliba.openurna.scrutineer.replica;
 import it.poliba.openurna.core.bulletin.client.PublishedEntry;
 import it.poliba.openurna.core.bulletin.payload.BulletinJson;
 import it.poliba.openurna.scrutineer.Callers;
+import it.poliba.openurna.scrutineer.dkg.AnswerSigner;
+import it.poliba.openurna.scrutineer.dkg.SignedAnswer;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -21,10 +23,12 @@ class ReplicaController {
 
     private final ReplicaService replica;
     private final Callers callers;
+    private final AnswerSigner signer;
 
-    ReplicaController(ReplicaService replica, Callers callers) {
+    ReplicaController(ReplicaService replica, Callers callers, AnswerSigner signer) {
         this.replica = replica;
         this.callers = callers;
+        this.signer = signer;
     }
 
     @PostMapping("/replica/entries")
@@ -33,9 +37,10 @@ class ReplicaController {
         replica.receive(BulletinJson.read(json, PublishedEntry.class).toRecord());
     }
 
+    /** Signed, so a node cannot deny the copy that it declared to the others. */
     @GetMapping("/replica/hashes/{sequence}")
-    ResponseEntity<EntryHash> hash(@PathVariable int sequence) {
-        return ResponseEntity.of(replica.hashAt(sequence));
+    ResponseEntity<SignedAnswer> hash(@PathVariable int sequence) {
+        return ResponseEntity.of(replica.hashAt(sequence).map(signer::sign));
     }
 
     @GetMapping("/replica")

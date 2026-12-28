@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -48,7 +49,7 @@ class ReplicaServiceTest {
             if (!boardIsOn) {
                 throw new UnreachableException("off", null);
             }
-            return board.stream().skip(from).limit(2).toList();
+            return board.stream().filter(entry -> entry.sequence() >= from).limit(2).toList();
         };
         Peer other = new Peer() {
             @Override
@@ -175,5 +176,98 @@ class ReplicaServiceTest {
             checks++;
         }
         assertTrue(checks <= 5);
+    }
+
+    @Test
+    void aProblemStaysUntilTheWholeBoardIsEqualAgain() {
+        for (int i = 0; i < 1000; i++) {
+            publish("entry " + i);
+        }
+        replica.verify();
+        EntryRecord original = board.get(900);
+        board.set(900, changed(original));
+        while (!replica.disagreesWithTheBoard()) {
+            replica.verify();
+        }
+        for (int i = 0; i < 10; i++) {
+            replica.verify();
+            assertTrue(replica.disagreesWithTheBoard());
+        }
+
+        board.set(900, original);
+        for (int i = 0; i < 5; i++) {
+            replica.verify();
+        }
+        assertFalse(replica.disagreesWithTheBoard());
+    }
+
+    @Test
+    void theVotesCannotBeMoreThanTheIssuedBallots() {
+        publish(EntryType.ISSUED_COUNT, "{\"electionId\":\"demo\",\"count\":1,\"finalCount\":false}");
+        publish(EntryType.VOTE, "{}");
+        replica.verify();
+        replica.verify();
+        assertTrue(replica.status().problems().isEmpty());
+
+        // The new number of ballots could still arrive
+        publish(EntryType.VOTE, "{}");
+        replica.verify();
+        assertTrue(replica.status().problems().isEmpty());
+        replica.verify();
+        assertEquals(Set.of("ballot-box"), replica.status().problems().keySet());
+
+        publish(EntryType.ISSUED_COUNT, "{\"electionId\":\"demo\",\"count\":2,\"finalCount\":false}");
+        replica.verify();
+        assertTrue(replica.status().problems().isEmpty());
+    }
+
+    @Test
+    void aRemovedVoteIsFoundWhileTheOthersKeepArriving() {
+        for (int checksBefore = 1; checksBefore <= 8; checksBefore++) {
+            for (int removed : List.of(0, 250, 500, 999, -1)) {
+                board.clear();
+                publishMany(1000);
+                replica = startEmptyNode();
+                for (int i = 0; i < checksBefore; i++) {
+                    replica.verify();
+                    publishMany(50);
+                }
+                replica.verify();
+                board.remove(removed < 0 ? board.size() - 2 : removed);
+
+                int checks = 0;
+                while (!replica.disagreesWithTheBoard() && checks < 20) {
+                    publishMany(50);
+                    replica.verify();
+                    checks++;
+                }
+                assertTrue(checks <= 4, "entry " + removed + " found after " + checks + " checks");
+            }
+        }
+    }
+
+    private void publishMany(int count) {
+        for (int i = 0; i < count; i++) {
+            publish("entry " + i);
+        }
+    }
+
+    private ReplicaService startEmptyNode() {
+        try {
+            Files.deleteIfExists(folder.resolve("entries.jsonl"));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return startNode();
+    }
+
+    private static EntryRecord changed(EntryRecord entry) {
+        return new EntryRecord(entry.type(), entry.sequence(), entry.previousHash(), entry.timestamp(),
+                "\"changed\"", entry.sender(), entry.senderSignature(), entry.hash(), entry.signature());
+    }
+
+    private void publish(EntryType type, String json) {
+        board.add(((PayloadEntry) EntryFactory.forType(type, data -> new byte[] {1}, Clock.systemUTC())
+                .create(json, "sender", "", board.getLast())).toRecord());
     }
 }

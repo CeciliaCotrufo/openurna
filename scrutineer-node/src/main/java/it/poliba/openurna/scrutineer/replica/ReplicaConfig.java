@@ -33,11 +33,18 @@ class ReplicaConfig {
         List<Peer> peers = new ArrayList<>();
         for (int i = 1; i <= addresses.size(); i++) {
             if (i != index) {
-                peers.add(new HttpPeer("scrutineer-" + i, addresses.get(i - 1), http));
+                String name = "scrutineer-" + i;
+                peers.add(new HttpPeer(name, addresses.get(i - 1), http, signingKey(name, certificatesFolder)));
             }
         }
         return new ReplicaService(new ReplicaStore(Path.of(folder, "replica", "entries.jsonl")),
                 reader(certificatesFolder), new HttpBoardSource(board, http), peers);
+    }
+
+    private static PublicKey signingKey(String component, String certificatesFolder) {
+        return certificatesFolder.isBlank() ? null
+                : new ComponentCertificates(Path.of(certificatesFolder, "public"))
+                        .signingCertificate(component).getPublicKey();
     }
 
     /** Without certificates only the hashes are checked: it is enough only for the local tests. */
