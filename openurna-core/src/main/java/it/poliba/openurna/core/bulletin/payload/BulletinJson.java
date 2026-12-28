@@ -6,6 +6,7 @@ import it.poliba.openurna.core.crypto.GroupParameters;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.core.JsonParser;
 import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.SerializationContext;
 import tools.jackson.databind.ValueDeserializer;
 import tools.jackson.databind.ValueSerializer;
@@ -40,6 +41,11 @@ public final class BulletinJson {
     /** @throws tools.jackson.core.JacksonException if the JSON does not have the expected format */
     public static <T> T read(byte[] json, Class<T> type) {
         return MAPPER.readValue(json, type);
+    }
+
+    /** Like {@link #read}, but it also refuses the fields that the content does not have. */
+    public static <T> T readStrict(byte[] json, Class<T> type) {
+        return MAPPER.readerFor(type).with(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).readValue(json);
     }
 
     private static String toHex(BigInteger value, int bytes) {

@@ -11,7 +11,8 @@ import it.poliba.openurna.core.bulletin.payload.SealPayload;
 import it.poliba.openurna.core.bulletin.payload.VotePayload;
 
 /**
- * Content of an entry, read from its JSON, with the data the board needs to check it.
+ * Content of an entry, read from its JSON, with the data the board needs to check it. Everything on
+ * the board is public and permanent, so the unknown fields are refused.
  *
  * @param tokenId     only for votes, otherwise null
  * @param receiptHash only for votes, otherwise null
@@ -23,32 +24,32 @@ record EntryContent(Object payload, String electionId, String tokenId, String re
         try {
             return switch (type) {
                 case CONFIG -> {
-                    ConfigPayload config = BulletinJson.read(json, ConfigPayload.class);
+                    ConfigPayload config = BulletinJson.readStrict(json, ConfigPayload.class);
                     yield of(config, config.election().electionId());
                 }
                 case PHASE_CHANGE -> {
-                    PhaseChangePayload change = BulletinJson.read(json, PhaseChangePayload.class);
+                    PhaseChangePayload change = BulletinJson.readStrict(json, PhaseChangePayload.class);
                     yield of(change, change.electionId());
                 }
                 case VOTE -> {
-                    VotePayload vote = BulletinJson.read(json, VotePayload.class);
+                    VotePayload vote = BulletinJson.readStrict(json, VotePayload.class);
                     yield new EntryContent(vote, vote.ballot().electionId(), vote.token().id(),
                             vote.ballot().receiptHash());
                 }
                 case ISSUED_COUNT -> {
-                    IssuedCountPayload issued = BulletinJson.read(json, IssuedCountPayload.class);
+                    IssuedCountPayload issued = BulletinJson.readStrict(json, IssuedCountPayload.class);
                     yield of(issued, issued.electionId());
                 }
                 case SEAL -> {
-                    SealPayload seal = BulletinJson.read(json, SealPayload.class);
+                    SealPayload seal = BulletinJson.readStrict(json, SealPayload.class);
                     yield of(seal, seal.electionId());
                 }
                 case PARTIAL_DECRYPTION -> {
-                    PartialDecryptionPayload partial = BulletinJson.read(json, PartialDecryptionPayload.class);
+                    PartialDecryptionPayload partial = BulletinJson.readStrict(json, PartialDecryptionPayload.class);
                     yield of(partial, partial.electionId());
                 }
                 case RESULT -> {
-                    ResultPayload result = BulletinJson.read(json, ResultPayload.class);
+                    ResultPayload result = BulletinJson.readStrict(json, ResultPayload.class);
                     yield of(result, result.electionId());
                 }
             };
