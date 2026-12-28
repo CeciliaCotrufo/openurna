@@ -25,13 +25,17 @@ public final class TokenSignature {
      * @throws IllegalArgumentException if the key is not valid
      */
     public static boolean isValid(VotingToken token, byte[] tokenKey) {
+        return isValid(token, publicKey(tokenKey));
+    }
+
+    static boolean isValid(VotingToken token, CipherParameters tokenKey) {
         PSSSigner verifier = new PSSSigner(new RSAEngine(), new SHA384Digest(), SALT_BYTES);
-        verifier.init(false, publicKey(tokenKey));
+        verifier.init(false, tokenKey);
         verifier.update(token.value(), 0, VotingToken.VALUE_BYTES);
         return verifier.verifySignature(token.signature());
     }
 
-    private static CipherParameters publicKey(byte[] encoded) {
+    static CipherParameters publicKey(byte[] encoded) {
         try {
             return PublicKeyFactory.createKey(encoded);
         } catch (IOException e) {

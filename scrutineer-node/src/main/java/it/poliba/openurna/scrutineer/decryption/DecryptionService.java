@@ -44,7 +44,7 @@ public class DecryptionService {
     private final BoardCopy copy;
     private final Function<String, Optional<KeyShare>> keys;
     private final BulletinBoard board;
-    private final BiPredicate<VotingToken, byte[]> tokenCheck;
+    private final BiPredicate<VotingToken, ConfigPayload> tokenCheck;
 
     private volatile boolean working;
     private volatile String problem;
@@ -55,7 +55,7 @@ public class DecryptionService {
      * @param tokenCheck checks the signature of a voting token with the key written in CONFIG
      */
     DecryptionService(int index, BoardCopy copy, Function<String, Optional<KeyShare>> keys, BulletinBoard board,
-                      BiPredicate<VotingToken, byte[]> tokenCheck) {
+                      BiPredicate<VotingToken, ConfigPayload> tokenCheck) {
         this.index = index;
         this.copy = copy;
         this.keys = keys;
@@ -183,7 +183,7 @@ public class DecryptionService {
         ConfigPayload config = election.config();
         List<String> options = config.election().options().stream().map(BallotOption::id).toList();
         boolean valid = tokens == votes.size() && votes.parallelStream().allMatch(vote ->
-                tokenCheck.test(vote.token(), config.tokenKey())
+                tokenCheck.test(vote.token(), config)
                         && BallotVerifier.isValid(vote.ballot(), election.electionId(), vote.token().value(),
                                 options, config.electionKey()));
         if (!valid) {

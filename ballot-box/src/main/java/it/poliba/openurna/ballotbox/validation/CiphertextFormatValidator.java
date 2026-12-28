@@ -2,6 +2,7 @@ package it.poliba.openurna.ballotbox.validation;
 
 import it.poliba.openurna.ballotbox.storage.ElectionRepository;
 import it.poliba.openurna.ballotbox.storage.StoredElection;
+import it.poliba.openurna.core.CryptoContext;
 import it.poliba.openurna.core.crypto.BallotVerifier;
 import it.poliba.openurna.core.election.BallotOption;
 
@@ -15,10 +16,12 @@ import java.util.List;
 public class CiphertextFormatValidator extends BallotValidator {
 
     private final ElectionRepository elections;
+    private final CryptoContext crypto;
 
-    public CiphertextFormatValidator(ElectionRepository elections) {
+    public CiphertextFormatValidator(ElectionRepository elections, CryptoContext crypto) {
         super(RejectionReason.MALFORMED_BALLOT);
         this.elections = elections;
+        this.crypto = crypto;
     }
 
     @Override
@@ -29,9 +32,10 @@ public class CiphertextFormatValidator extends BallotValidator {
     }
 
     /** The proofs also cover the token: a ballot copied from the board is refused. */
-    private static boolean hasValidProofs(BallotSubmission submission, StoredElection election) {
+    private boolean hasValidProofs(BallotSubmission submission, StoredElection election) {
         List<String> options = election.config().options().stream().map(BallotOption::id).toList();
         return BallotVerifier.isValid(submission.ballot(), election.config().electionId(),
-                submission.token().value(), options, election.electionKey());
+                submission.token().value(), options,
+                crypto.keysOf(election.tokenKey(), election.electionKey()).electionPublicKey());
     }
 }
