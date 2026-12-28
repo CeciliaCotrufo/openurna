@@ -685,6 +685,270 @@
         "commission"
       ],
       "groups": []
+    },
+    {
+      "username": "s.russo",
+      "firstName": "Sara",
+      "lastName": "Russo",
+      "email": "s.russo@studenti.poliba.it",
+      "emailVerified": true,
+      "attributes": {
+        "enrollment_status": [
+          "active"
+        ],
+        "department": [
+          "DEI"
+        ],
+        "student_id": [
+          "100005"
+        ]
+      },
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "userLabel": "My password",
+          "createdDate": 1797701806800,
+          "secretData": "{\"value\":\"kM5PyMcrNTb65bRXMwzg1J+WWeZhvXWGlPpknKiOe+E=\",\"salt\":\"fdpqWhIRRPt2QbsoNZqRZw==\",\"additionalParameters\":{}}",
+          "credentialData": "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+        }
+      ],
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-poliba"
+      ],
+      "groups": []
+    },
+    {
+      "username": "d.greco",
+      "firstName": "Davide",
+      "lastName": "Greco",
+      "email": "d.greco@studenti.poliba.it",
+      "emailVerified": true,
+      "attributes": {
+        "enrollment_status": [
+          "active"
+        ],
+        "department": [
+          "DEI"
+        ],
+        "student_id": [
+          "100006"
+        ]
+      },
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "userLabel": "My password",
+          "createdDate": 1797701806800,
+          "secretData": "{\"value\":\"kM5PyMcrNTb65bRXMwzg1J+WWeZhvXWGlPpknKiOe+E=\",\"salt\":\"fdpqWhIRRPt2QbsoNZqRZw==\",\"additionalParameters\":{}}",
+          "credentialData": "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+        }
+      ],
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-poliba"
+      ],
+      "groups": []
+    },
+    {
+      "username": "e.ferrara",
+      "firstName": "Elena",
+      "lastName": "Ferrara",
+      "email": "e.ferrara@studenti.poliba.it",
+      "emailVerified": true,
+      "attributes": {
+        "enrollment_status": [
+          "active"
+        ],
+        "department": [
+          "DEI"
+        ],
+        "student_id": [
+          "100007"
+        ]
+      },
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "userLabel": "My password",
+          "createdDate": 1797701806800,
+          "secretData": "{\"value\":\"kM5PyMcrNTb65bRXMwzg1J+WWeZhvXWGlPpknKiOe+E=\",\"salt\":\"fdpqWhIRRPt2QbsoNZqRZw==\",\"additionalParameters\":{}}",
+          "credentialData": "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+        }
+      ],
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-poliba"
+      ],
+      "groups": []
+    },
+    {
+      "username": "a.marino",
+      "firstName": "Andrea",
+      "lastName": "Marino",
+      "email": "a.marino@studenti.poliba.it",
+      "emailVerified": true,
+      "attributes": {
+        "enrollment_status": [
+          "active"
+        ],
+        "department": [
+          "DEI"
+        ],
+        "student_id": [
+          "100008"
+        ]
+      },
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "userLabel": "My password",
+          "createdDate": 1797701806800,
+          "secretData": "{\"value\":\"kM5PyMcrNTb65bRXMwzg1J+WWeZhvXWGlPpknKiOe+E=\",\"salt\":\"fdpqWhIRRPt2QbsoNZqRZw==\",\"additionalParameters\":{}}",
+          "credentialData": "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+        }
+      ],
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-poliba"
+      ],
+      "groups": []
+    },
+    {
+      "username": "c.gallo",
+      "firstName": "Chiara",
+      "lastName": "Gallo",
+      "email": "c.gallo@studenti.poliba.it",
+      "emailVerified": true,
+      "attributes": {
+        "enrollment_status": [
+          "active"
+        ],
+        "department": [
+          "DEI"
+        ],
+        "student_id": [
+          "100009"
+        ]
+      },
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "userLabel": "My password",
+          "createdDate": 1797701806800,
+          "secretData": "{\"value\":\"kM5PyMcrNTb65bRXMwzg1J+WWeZhvXWGlPpknKiOe+E=\",\"salt\":\"fdpqWhIRRPt2QbsoNZqRZw==\",\"additionalParameters\":{}}",
+          "credentialData": "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+        }
+      ],
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-poliba"
+      ],
+      "groups": []
+    },
+    {
+      "username": "f.costa",
+      "firstName": "Francesco",
+      "lastName": "Costa",
+      "email": "f.costa@studenti.poliba.it",
+      "emailVerified": true,
+      "attributes": {
+        "enrollment_status": [
+          "active"
+        ],
+        "department": [
+          "DEI"
+        ],
+        "student_id": [
+          "100010"
+        ]
+      },
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "userLabel": "My password",
+          "createdDate": 1797701806800,
+          "secretData": "{\"value\":\"kM5PyMcrNTb65bRXMwzg1J+WWeZhvXWGlPpknKiOe+E=\",\"salt\":\"fdpqWhIRRPt2QbsoNZqRZw==\",\"additionalParameters\":{}}",
+          "credentialData": "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+        }
+      ],
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-poliba"
+      ],
+      "groups": []
+    },
+    {
+      "username": "v.leone",
+      "firstName": "Valentina",
+      "lastName": "Leone",
+      "email": "v.leone@studenti.poliba.it",
+      "emailVerified": true,
+      "attributes": {
+        "enrollment_status": [
+          "active"
+        ],
+        "department": [
+          "DEI"
+        ],
+        "student_id": [
+          "100011"
+        ]
+      },
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "userLabel": "My password",
+          "createdDate": 1797701806800,
+          "secretData": "{\"value\":\"kM5PyMcrNTb65bRXMwzg1J+WWeZhvXWGlPpknKiOe+E=\",\"salt\":\"fdpqWhIRRPt2QbsoNZqRZw==\",\"additionalParameters\":{}}",
+          "credentialData": "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+        }
+      ],
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-poliba"
+      ],
+      "groups": []
+    },
+    {
+      "username": "n.fontana",
+      "firstName": "Nicola",
+      "lastName": "Fontana",
+      "email": "n.fontana@studenti.poliba.it",
+      "emailVerified": true,
+      "attributes": {
+        "enrollment_status": [
+          "active"
+        ],
+        "department": [
+          "DEI"
+        ],
+        "student_id": [
+          "100012"
+        ]
+      },
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "userLabel": "My password",
+          "createdDate": 1797701806800,
+          "secretData": "{\"value\":\"kM5PyMcrNTb65bRXMwzg1J+WWeZhvXWGlPpknKiOe+E=\",\"salt\":\"fdpqWhIRRPt2QbsoNZqRZw==\",\"additionalParameters\":{}}",
+          "credentialData": "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+        }
+      ],
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-poliba"
+      ],
+      "groups": []
     }
   ],
   "scopeMappings": [

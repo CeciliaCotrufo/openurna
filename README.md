@@ -77,6 +77,14 @@ Anche i nodi controllano il certificato di chi li chiama: solo il pannello avvia
 |---|---|---|
 | `m.rossi` | `password` | studente del DEI, può votare |
 | `l.bianchi` | `password` | studente del DEI, può votare |
+| `s.russo` | `password` | studente del DEI, può votare |
+| `d.greco` | `password` | studente del DEI, può votare |
+| `e.ferrara` | `password` | studente del DEI, può votare |
+| `a.marino` | `password` | studente del DEI, può votare |
+| `c.gallo` | `password` | studente del DEI, può votare |
+| `f.costa` | `password` | studente del DEI, può votare |
+| `v.leone` | `password` | studente del DEI, può votare |
+| `n.fontana` | `password` | studente del DEI, può votare |
 | `p.verdi` | `password` | studente non attivo, non può votare |
 | `g.neri` | `password` | studente del DMMM, non vota al DEI |
 | `a.conti` | `password` | commissione elettorale, entra solo nel pannello |
