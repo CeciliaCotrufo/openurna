@@ -512,7 +512,7 @@
       "username": "g.neri",
       "firstName": "Giulia",
       "lastName": "Neri",
-      "email": "g.neri@studenti.poliba.it",
+      "email": "g.neri@studenti.poliba.example",
       "emailVerified": true,
       "attributes": {
         "enrollment_status": [
@@ -551,7 +551,7 @@
       "username": "l.bianchi",
       "firstName": "Laura",
       "lastName": "Bianchi",
-      "email": "l.bianchi@studenti.poliba.it",
+      "email": "l.bianchi@studenti.poliba.example",
       "emailVerified": true,
       "attributes": {
         "enrollment_status": [
@@ -590,7 +590,7 @@
       "username": "m.rossi",
       "firstName": "Mario",
       "lastName": "Rossi",
-      "email": "m.rossi@studenti.poliba.it",
+      "email": "m.rossi@studenti.poliba.example",
       "emailVerified": true,
       "attributes": {
         "enrollment_status": [
@@ -629,7 +629,7 @@
       "username": "p.verdi",
       "firstName": "Paolo",
       "lastName": "Verdi",
-      "email": "p.verdi@studenti.poliba.it",
+      "email": "p.verdi@studenti.poliba.example",
       "emailVerified": true,
       "attributes": {
         "enrollment_status": [
@@ -667,7 +667,7 @@
       "username": "a.conti",
       "firstName": "Anna",
       "lastName": "Conti",
-      "email": "a.conti@poliba.it",
+      "email": "a.conti@poliba.example",
       "emailVerified": true,
       "enabled": true,
       "credentials": [
@@ -690,7 +690,7 @@
       "username": "s.russo",
       "firstName": "Sara",
       "lastName": "Russo",
-      "email": "s.russo@studenti.poliba.it",
+      "email": "s.russo@studenti.poliba.example",
       "emailVerified": true,
       "attributes": {
         "enrollment_status": [
@@ -723,7 +723,7 @@
       "username": "d.greco",
       "firstName": "Davide",
       "lastName": "Greco",
-      "email": "d.greco@studenti.poliba.it",
+      "email": "d.greco@studenti.poliba.example",
       "emailVerified": true,
       "attributes": {
         "enrollment_status": [
@@ -756,7 +756,7 @@
       "username": "e.ferrara",
       "firstName": "Elena",
       "lastName": "Ferrara",
-      "email": "e.ferrara@studenti.poliba.it",
+      "email": "e.ferrara@studenti.poliba.example",
       "emailVerified": true,
       "attributes": {
         "enrollment_status": [
@@ -789,7 +789,7 @@
       "username": "a.marino",
       "firstName": "Andrea",
       "lastName": "Marino",
-      "email": "a.marino@studenti.poliba.it",
+      "email": "a.marino@studenti.poliba.example",
       "emailVerified": true,
       "attributes": {
         "enrollment_status": [
@@ -822,7 +822,7 @@
       "username": "c.gallo",
       "firstName": "Chiara",
       "lastName": "Gallo",
-      "email": "c.gallo@studenti.poliba.it",
+      "email": "c.gallo@studenti.poliba.example",
       "emailVerified": true,
       "attributes": {
         "enrollment_status": [
@@ -855,7 +855,7 @@
       "username": "f.costa",
       "firstName": "Francesco",
       "lastName": "Costa",
-      "email": "f.costa@studenti.poliba.it",
+      "email": "f.costa@studenti.poliba.example",
       "emailVerified": true,
       "attributes": {
         "enrollment_status": [
@@ -888,7 +888,7 @@
       "username": "v.leone",
       "firstName": "Valentina",
       "lastName": "Leone",
-      "email": "v.leone@studenti.poliba.it",
+      "email": "v.leone@studenti.poliba.example",
       "emailVerified": true,
       "attributes": {
         "enrollment_status": [
@@ -921,7 +921,7 @@
       "username": "n.fontana",
       "firstName": "Nicola",
       "lastName": "Fontana",
-      "email": "n.fontana@studenti.poliba.it",
+      "email": "n.fontana@studenti.poliba.example",
       "emailVerified": true,
       "attributes": {
         "enrollment_status": [
