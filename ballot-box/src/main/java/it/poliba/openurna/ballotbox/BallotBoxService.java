@@ -10,6 +10,7 @@ import it.poliba.openurna.ballotbox.validation.RejectionReason;
 import it.poliba.openurna.ballotbox.validation.TokenNotSpentValidator;
 import it.poliba.openurna.ballotbox.validation.TokenSignatureValidator;
 import it.poliba.openurna.ballotbox.validation.ValidationResult;
+import it.poliba.openurna.core.CryptoContext;
 import it.poliba.openurna.core.crypto.EncryptedBallot;
 import it.poliba.openurna.core.crypto.VotingToken;
 import it.poliba.openurna.core.election.IllegalPhaseException;
@@ -31,13 +32,14 @@ public class BallotBoxService {
     private final BallotRepository ballots;
     private final ReceiptSigner signer;
 
-    public BallotBoxService(ElectionRepository elections, BallotRepository ballots, ReceiptSigner signer) {
+    public BallotBoxService(ElectionRepository elections, BallotRepository ballots, ReceiptSigner signer,
+                            CryptoContext crypto) {
         this.ballots = ballots;
         this.signer = signer;
         this.firstValidator = new ElectionOpenValidator(elections);
-        firstValidator.setNext(new TokenSignatureValidator(elections))
+        firstValidator.setNext(new TokenSignatureValidator(elections, crypto))
                 .setNext(new TokenNotSpentValidator(ballots))
-                .setNext(new CiphertextFormatValidator(elections));
+                .setNext(new CiphertextFormatValidator(elections, crypto));
     }
 
     /**

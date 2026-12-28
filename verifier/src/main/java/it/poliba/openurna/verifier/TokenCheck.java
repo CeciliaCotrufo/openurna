@@ -1,7 +1,7 @@
 package it.poliba.openurna.verifier;
 
+import it.poliba.openurna.core.CryptoContext;
 import it.poliba.openurna.core.bulletin.payload.VotePayload;
-import it.poliba.openurna.core.crypto.TokenSignature;
 import it.poliba.openurna.verifier.ElectionRecord.Entry;
 
 import java.util.HashSet;
@@ -24,9 +24,9 @@ public final class TokenCheck implements VerificationCheck {
                 return CheckResult.failed("il gettone della voce " + vote.sequence() + " è già stato usato");
             }
         }
-        byte[] tokenKey = election.config().tokenKey();
+        CryptoContext crypto = CryptoContext.getInstance();
         Optional<Entry<VotePayload>> invalid = election.votes().parallelStream()
-                .filter(vote -> !TokenSignature.isValid(vote.payload().token(), tokenKey))
+                .filter(vote -> !crypto.keysOf(election.config()).hasSigned(vote.payload().token()))
                 .findFirst();
         return invalid
                 .map(vote -> CheckResult.failed("il gettone della voce " + vote.sequence() + " non è valido"))

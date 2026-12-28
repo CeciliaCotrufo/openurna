@@ -1,11 +1,11 @@
 package it.poliba.openurna.verifier;
 
+import it.poliba.openurna.core.CryptoContext;
 import it.poliba.openurna.core.bulletin.payload.VotePayload;
 import it.poliba.openurna.core.crypto.BallotVerifier;
 import it.poliba.openurna.core.election.BallotOption;
 import it.poliba.openurna.verifier.ElectionRecord.Entry;
 
-import java.math.BigInteger;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,14 +22,15 @@ public final class BallotCheck implements VerificationCheck {
 
     @Override
     public CheckResult run(ElectionRecord election) {
-        BigInteger electionKey = election.config().electionKey();
-        if (electionKey == null) {
+        if (election.config().electionKey() == null) {
             return CheckResult.failed("nella configurazione manca la chiave dell'elezione");
         }
+        CryptoContext crypto = CryptoContext.getInstance();
         List<String> options = election.config().election().options().stream().map(BallotOption::id).toList();
         Optional<Entry<VotePayload>> invalid = election.votes().parallelStream()
                 .filter(vote -> !BallotVerifier.isValid(vote.payload().ballot(), election.electionId(),
-                        vote.payload().token().value(), options, electionKey))
+                        vote.payload().token().value(), options,
+                        crypto.keysOf(election.config()).electionPublicKey()))
                 .findFirst();
         return invalid
                 .map(vote -> CheckResult.failed("il voto della voce " + vote.sequence() + " non è valido"))
