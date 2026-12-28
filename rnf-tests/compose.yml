@@ -1,0 +1,39 @@
+# Added to docker-compose.yml only by prova.sh, in a separate project called openurna-rnf:
+# same containers and same configuration, but its own networks and volumes and no port on the PC,
+# so the real election is never touched.
+services:
+  haproxy:
+    ports: !reset []
+  bulletin-board:
+    ports: !reset []
+  scrutineer-1:
+    ports: !reset []
+  scrutineer-2:
+    ports: !reset []
+  scrutineer-3:
+    ports: !reset []
+
+  rnf:
+    build:
+      context: .
+      dockerfile: rnf-tests/Dockerfile
+    image: openurna/rnf-tests
+    profiles: [tools]
+    environment:
+      SCRUTINEER_1_PASSWORD: ${SCRUTINEER_1_PASSWORD}
+      SCRUTINEER_2_PASSWORD: ${SCRUTINEER_2_PASSWORD}
+      SCRUTINEER_3_PASSWORD: ${SCRUTINEER_3_PASSWORD}
+    volumes:
+      - ./rnf-tests/work:/work
+      - ./certs:/certs:ro
+    networks: [board-net]
+
+  k6:
+    image: grafana/k6
+    profiles: [tools]
+    user: "0"
+    working_dir: /work
+    volumes:
+      - ./rnf-tests/k6:/k6:ro
+      - ./rnf-tests/work:/work
+    networks: [ballot-net]
